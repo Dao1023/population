@@ -6,7 +6,8 @@ import { ref, computed } from 'vue'
  * 时间线只计算一次，所有图表共用缓存数据
  */
 export function usePopulation() {
-  const ageDistribution = ref([])   // [{age, population}]
+  const ageDistribution = ref([])   // [{age, population}]（基准年单岁人口）
+  const ageDistributionRaw = ref([]) // 原始单岁表：每一行含 2020–2025 各年份列
   const fertilityForecast = ref([]) // [{year, fertility_rate}]
   const mortalityRate = ref([])     // [{age, mortality_rate}]
   const loading = ref(true)
@@ -41,7 +42,8 @@ export function usePopulation() {
         fetch(`${base}data/fertility_rate_forecast.json`).then(r => r.json()),
         fetch(`${base}data/mortality_rate.json`).then(r => r.json()),
       ])
-      ageDistribution.value = ageRes.map(d => ({ age: d.age, population: d['2020'] }))
+      ageDistributionRaw.value = ageRes
+      ageDistribution.value = ageRes.map(d => ({ age: d.age, population: d['2025'] }))
       fertilityForecast.value = fertRes
       mortalityRate.value = mortRes
     } catch (e) {
@@ -100,7 +102,8 @@ export function usePopulation() {
   function simulateTimeline(startYear, endYear) {
     if (!ageDistribution.value.length) return []
 
-    const baseYear = 2020
+    const baseYear = 2025
+    const histBaseYear = 2020
     const simAges = ageDistribution.value.map(d => d.age)
 
     const mortMap = {}
@@ -108,12 +111,24 @@ export function usePopulation() {
     const fertMap = {}
     for (const d of fertilityForecast.value) fertMap[d.year] = d.fertility_rate
 
-    const timelineData = []
+    // 2020–2025 官方实测/校准列：直接逐岁覆盖模拟值
+    const observed = new Map()
+    for (const row of ageDistributionRaw.value) {
+      for (const key of Object.keys(row)) {
+        if (key === 'age') continue
+        const year = Number(key)
+        if (!Number.isFinite(year) || !Number.isFinite(row[key])) continue
+        if (!observed.has(year)) observed.set(year, new Array(simAges.length).fill(0))
+        observed.get(year)[simAges.indexOf(row.age)] = row[key]
+      }
+    }
+
     const basePop = ageDistribution.value.map(d => d.population)
 
-    if (endYear >= baseYear) {
+    // 2026–2200：以 2025 为基准年前推
+    const forward = new Map()
+    if (endYear > baseYear) {
       const pop = [...basePop]
-      if (baseYear >= startYear) timelineData.push({ year: baseYear, populations: [...pop] })
       for (let year = baseYear + 1; year <= endYear; year++) {
         const fertilityRate = fertilityOverride.value ?? (fertMap[year] ?? 0.7)
         const newborns = calcNewborns(pop, simAges, fertilityRate, femaleRatio.value)
@@ -125,16 +140,17 @@ export function usePopulation() {
           const effectiveMort = baseMort * mortImprovement
           pop[i] = Math.round(pop[i] * (1 - effectiveMort))
         }
-        if (year >= startYear) timelineData.push({ year, populations: [...pop] })
+        forward.set(year, [...pop])
       }
     }
 
-    if (startYear < baseYear) {
-      const pop = [...basePop]
-      const backward = []
+    // 1951–2019：以 2020 实测年龄结构为锚点按同一死亡率反推（回溯估算）
+    const backward = new Map()
+    if (startYear < histBaseYear) {
+      const pop = [...(observed.get(histBaseYear) || basePop)]
       const lastIdx = pop.length - 1
-      for (let year = baseYear - 1; year >= startYear; year--) {
-        const yearsBack = baseYear - year - 1
+      for (let year = histBaseYear - 1; year >= startYear; year--) {
+        const yearsBack = histBaseYear - year - 1
         const mortWorsening = yearsBack > 0 ? 1 / Math.pow(1 - 0.005, yearsBack) : 1
         const prev = new Array(pop.length).fill(0)
         for (let i = 0; i < lastIdx; i++) {
@@ -145,12 +161,19 @@ export function usePopulation() {
         }
         prev[lastIdx] = 0
         pop.splice(0, pop.length, ...prev)
-        backward.push({ year, populations: [...pop] })
+        backward.set(year, [...pop])
       }
-      backward.reverse()
-      timelineData.unshift(...backward)
     }
 
+    const timelineData = []
+    for (let year = startYear; year <= endYear; year++) {
+      let populations = null
+      if (observed.has(year)) populations = observed.get(year)
+      else if (backward.has(year)) populations = backward.get(year)
+      else if (forward.has(year)) populations = forward.get(year)
+      else if (year === baseYear) populations = [...basePop]
+      if (populations) timelineData.push({ year, populations: [...populations] })
+    }
     return timelineData
   }
 

@@ -277,7 +277,7 @@ const scenarioActual = computed(() => annual.value.filter(r => r.year >= 2012))
             </RouterLink>
           </div>
           <p class="mt-2 text-[12.5px] leading-6 text-[#475569]">
-            婚房需求的高峰在 <b class="text-[#0f172a]">31 岁</b>。31 岁人口 2018 年
+            婚房需求的高峰在 <b class="text-[#0f172a]">31 岁</b>。31 岁人口 {{ BUYER.peakYear }} 年
             {{ BUYER.peakWan }} 万，2025 年 {{ BUYER.midWan }} 万，2030 年 {{ BUYER.endWan }} 万。
           </p>
 

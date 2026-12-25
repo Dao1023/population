@@ -180,7 +180,7 @@ export function buildWaterfallOption({
         if (i === 0) return `${startYear} 年<br/>结婚登记 <b>${wan(start)}</b> 万对`
         if (i === 3) return `${endYear} 年<br/>结婚登记 <b>${wan(end)}</b> 万对`
         if (i === 1) {
-          return `人口结构效应<br/><b>${MINUS}${wan(popAbs, 0)}</b> 万对（${populationShare}%）<br/><span style="color:#94a3b8;font-size:11px">25–34 岁人口减少 14.8%</span>`
+          return `人口结构效应<br/><b>${MINUS}${wan(popAbs, 0)}</b> 万对（${populationShare}%）<br/><span style="color:#94a3b8;font-size:11px">25–34 岁人口减少 15.3%</span>`
         }
         return `结婚强度效应<br/><b>${MINUS}${Math.round(intAbs)}</b> 万对（${intensityShare}%）<br/><span style="color:#94a3b8;font-size:11px">分年龄结婚比例下降</span>`
       },

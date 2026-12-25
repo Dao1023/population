@@ -43,6 +43,10 @@ const quarterly = load('marriage_quarterly.json')
 const annual = load('marriage_annual.json')
 const provinces = load('marriage_provinces.json')
 const meta = load('marriage_meta.json')
+const ageDist = load('population_age_distribution.json')
+const structure = load('population_age_structure_annual.json')
+const vital = load('population_vital_annual.json')
+const sample2025 = load('population_age_2025_sample.json')
 
 console.log('\n[季度] marriage_quarterly.json')
 if (quarterly) {
@@ -209,6 +213,63 @@ if (rateSeries) {
       `  · ${y}: crude=${r.rates.crude} age20_39=${r.rates.age20_39} age15_49=${r.rates.age15_49}` +
         ` general=${r.rates.general}（20–39=${r.denoms.pop_20_39_wan}万，15+未婚=${r.denoms.pop_15plus_unmarried_wan}万）`,
     )
+  }
+}
+
+console.log('\n[人口] population_*.json')
+if (ageDist && structure && vital && sample2025) {
+  check('age 分布行数 = 101', ageDist.length === 101, `实际 ${ageDist.length}`)
+  check(
+    'age 连续 0–100',
+    ageDist.every((r, i) => r.age === i),
+    `${ageDist[0]?.age}–${ageDist[ageDist.length - 1]?.age}`,
+  )
+  const years = structure.map(r => r.year)
+  check('结构表 2020–2025 连续', years.length === 6 && years.every((y, i) => y === 2020 + i), years.join(','))
+  check(
+    '结构表三段合计 = 总人口',
+    structure.every(r => Math.abs(r.age0_14_wan + r.age15_64_wan + r.age65plus_wan - r.total_pop_wan) <= 1),
+  )
+  let distOk = true
+  let bandOk = true
+  for (const r of structure) {
+    const col = String(r.year)
+    const total = ageDist.reduce((s, row) => s + (row[col] || 0), 0)
+    const b0 = ageDist.filter(row => row.age <= 14).reduce((s, row) => s + (row[col] || 0), 0)
+    const b1 = ageDist.filter(row => row.age >= 15 && row.age <= 64).reduce((s, row) => s + (row[col] || 0), 0)
+    const b2 = ageDist.filter(row => row.age >= 65).reduce((s, row) => s + (row[col] || 0), 0)
+    if (Math.abs(total - r.total_pop_wan * 10000) > 0) distOk = false
+    if (b0 !== r.age0_14_wan * 10000 || b1 !== r.age15_64_wan * 10000 || b2 !== r.age65plus_wan * 10000) bandOk = false
+  }
+  check('分年龄逐年合计 = 官方总人口（精确到人）', distOk)
+  check('分年龄三段合计 = 表2-4 官方分段（精确到人）', bandOk)
+  check('生命表行数 = 6', vital.length === 6, `实际 ${vital.length}`)
+  check('2025 出生率 = 5.63‰', near(vital.find(r => r.year === 2025)?.birth_rate_permille, 5.63, 1e-9))
+  check('2025 死亡率 = 8.04‰', near(vital.find(r => r.year === 2025)?.death_rate_permille, 8.04, 1e-9))
+  check('2025 五岁组 = 20 组', sample2025.length === 20, `实际 ${sample2025.length}`)
+  const sampleSum = sample2025.reduce((s, r) => s + r.sample_total, 0)
+  check('2025 五岁组样本合计 ≈ 20,515,839', Math.abs(sampleSum - 20515839) <= 5, `实际 ${sampleSum}`)
+
+  // 全量投影：年份连续且 2020–2025 合计与官方总人口一致
+  try {
+    const csv = readFileSync(join(rootDir, 'data', 'full_population_projection.csv'), 'utf-8')
+      .replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim().split('\n')
+    const header = csv[0].split(',').slice(1).map(Number)
+    check(
+      '全量投影年份 1951–2200 连续',
+      header.length === 250 && header[0] === 1951 && header[header.length - 1] === 2200 && header.every((y, i) => y === 1951 + i),
+      `${header[0]}–${header[header.length - 1]}，${header.length} 列`,
+    )
+    check('全量投影包含 2021（旧文件缺列已修复）', header.includes(2021))
+    const rows = csv.slice(1).map(l => l.split(',').map(Number))
+    const totalOf = year => rows.reduce((s, row) => s + row[1 + header.indexOf(year)], 0)
+    check(
+      '全量投影 2020–2025 合计 = 官方年末人口',
+      structure.every(r => Math.abs(totalOf(r.year) - r.total_pop_wan * 10000) <= 1),
+      structure.map(r => `${r.year}:${(totalOf(r.year) / 10000).toFixed(0)}`).join(' '),
+    )
+  } catch (e) {
+    check('全量投影可读取', false, e.message)
   }
 }
 
