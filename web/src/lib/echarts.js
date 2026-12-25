@@ -1,6 +1,6 @@
 // ECharts 按需注册集中在此，main.js 第一行 import 一次即可。
 import { use } from 'echarts/core'
-import { BarChart, LineChart, MapChart } from 'echarts/charts'
+import { BarChart, HeatmapChart, LineChart, MapChart } from 'echarts/charts'
 import {
   TitleComponent,
   TooltipComponent,
@@ -15,6 +15,7 @@ import { CanvasRenderer } from 'echarts/renderers'
 
 use([
   BarChart,
+  HeatmapChart,
   LineChart,
   MapChart,
   TitleComponent,
