@@ -19,6 +19,7 @@ import { RouterLink, RouterView } from 'vue-router'
           <RouterLink to="/" class="nav-link" exact-active-class="nav-active">首页</RouterLink>
           <RouterLink to="/population" class="nav-link" active-class="nav-active">人口结构</RouterLink>
           <RouterLink to="/marriage" class="nav-link" active-class="nav-active">结婚趋势</RouterLink>
+          <RouterLink to="/employment" class="nav-link" active-class="nav-active">就业</RouterLink>
         </nav>
       </div>
     </header>
@@ -29,7 +30,7 @@ import { RouterLink, RouterView } from 'vue-router'
 
     <footer class="border-t border-[#e7ebf1] bg-white/60">
       <div class="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-6 text-[11.5px] text-[#64748b] sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <p>数据来源：民政部、国家统计局 · 本站为数据可视化项目，仅供参考</p>
+        <p>数据来源：民政部、国家统计局、教育部 · 本站为数据可视化项目，仅供参考</p>
         <p>© 2026 人口与婚姻</p>
       </div>
     </footer>
