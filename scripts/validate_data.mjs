@@ -212,6 +212,98 @@ if (rateSeries) {
   }
 }
 
+console.log('\n[就业] employment_graduates.json')
+const graduates = load('employment_graduates.json')
+if (graduates) {
+  check('行数 = 26', graduates.length === 26, `实际 ${graduates.length}`)
+  const years = graduates.map(r => r.year)
+  check('年份 2000–2025 连续', years.every((y, i) => y === 2000 + i), `${years[0]}–${years[years.length - 1]}`)
+  const get = y => graduates.find(r => r.year === y)
+  check('2000 毕业生 = 100.86 万', near(get(2000)?.graduates_wan, 100.86, 0.01), String(get(2000)?.graduates_wan))
+  check('2025 毕业生 = 1221.75 万', near(get(2025)?.graduates_wan, 1221.75, 0.01), String(get(2025)?.graduates_wan))
+  check(
+    '2025 = 本专科 1105.10 + 研究生 116.65',
+    near(get(2025)?.undergrad_graduates_wan, 1105.1, 0.01) &&
+      near(get(2025)?.postgraduate_graduates_wan, 116.65, 0.01),
+  )
+  const sumBad = graduates.filter(
+    r => !near(r.graduates_wan, r.undergrad_graduates_wan + r.postgraduate_graduates_wan, 0.011),
+  )
+  check('毕业生 = 本专科 + 研究生（误差 ≤ 0.01）', sumBad.length === 0, `异常 ${sumBad.length} 条`)
+  check('毕业生数均为正', graduates.every(r => Number.isFinite(r.graduates_wan) && r.graduates_wan > 0))
+  check('毛入学率 2000 = 12.5%', near(get(2000)?.gross_enrollment_rate_pct, 12.5, 0.01))
+  check('毛入学率 2025 = 61.3%', near(get(2025)?.gross_enrollment_rate_pct, 61.3, 0.01))
+  check(
+    '毛入学率逐年不下降',
+    graduates.every((r, i) => i === 0 || r.gross_enrollment_rate_pct >= graduates[i - 1].gross_enrollment_rate_pct),
+  )
+}
+
+console.log('\n[就业] employment_industry.json')
+const industry = load('employment_industry.json')
+if (industry) {
+  check('行数 = 25', industry.length === 25, `实际 ${industry.length}`)
+  const years = industry.map(r => r.year)
+  check('年份 2000–2024 连续', years.every((y, i) => y === 2000 + i), `${years[0]}–${years[years.length - 1]}`)
+  const get = y => industry.find(r => r.year === y)
+  check('2024 就业人员 = 73439 万', near(get(2024)?.employment_wan, 73439, 0.01))
+  check(
+    '2024 三产 = 16298 / 21275 / 35866',
+    near(get(2024)?.primary_wan, 16298, 0.01) &&
+      near(get(2024)?.secondary_wan, 21275, 0.01) &&
+      near(get(2024)?.tertiary_wan, 35866, 0.01),
+  )
+  check(
+    '2024 三产占比 = 22.2 / 29.0 / 48.8',
+    near(get(2024)?.primary_pct, 22.2, 0.06) &&
+      near(get(2024)?.secondary_pct, 29.0, 0.06) &&
+      near(get(2024)?.tertiary_pct, 48.8, 0.06),
+  )
+  const sumBad = industry.filter(
+    r => Math.abs(r.primary_wan + r.secondary_wan + r.tertiary_wan - r.employment_wan) > 1,
+  )
+  check('三产就业之和与总计差 ≤ 1 万（原表四舍五入）', sumBad.length === 0, `异常 ${sumBad.length} 条`)
+  const pctBad = industry.filter(r => Math.abs(r.primary_pct + r.secondary_pct + r.tertiary_pct - 100) > 0.06)
+  check('三产占比之和 = 100（容差 0.06）', pctBad.length === 0, `异常 ${pctBad.length} 条`)
+  check(
+    '第一产业占比由 50.0 降至 22.2',
+    near(get(2000)?.primary_pct, 50.0, 0.01) && near(get(2024)?.primary_pct, 22.2, 0.01),
+  )
+}
+
+console.log('\n[就业] employment_unemployment.json')
+const unemployment = load('employment_unemployment.json')
+if (unemployment) {
+  check('行数 = 8', unemployment.length === 8, `实际 ${unemployment.length}`)
+  const years = unemployment.map(r => r.year)
+  check('年份 2018–2025 连续', years.every((y, i) => y === 2018 + i), `${years[0]}–${years[years.length - 1]}`)
+  const get = y => unemployment.find(r => r.year === y)
+  check('2018 只有年末值 4.9（年均留空）', get(2018)?.unemployment_annual_avg_pct === null && near(get(2018)?.unemployment_dec_pct, 4.9, 0.01))
+  check('2025 年均 5.2 / 年末 5.1', near(get(2025)?.unemployment_annual_avg_pct, 5.2, 0.01) && near(get(2025)?.unemployment_dec_pct, 5.1, 0.01))
+  check(
+    '年均值在 4–7 之间',
+    unemployment.every(r => r.unemployment_annual_avg_pct === null || (r.unemployment_annual_avg_pct >= 4 && r.unemployment_annual_avg_pct <= 7)),
+  )
+}
+
+console.log('\n[就业] employment_meta.json')
+const employmentMeta = load('employment_meta.json')
+if (employmentMeta) {
+  check(
+    '含数据截止时点',
+    Boolean(employmentMeta.cutoff?.graduates && employmentMeta.cutoff?.employment_industry && employmentMeta.cutoff?.unemployment),
+  )
+  check('含来源', Boolean(employmentMeta.source))
+  check('注明毕业生数与「高校毕业生规模」的区别', JSON.stringify(employmentMeta).includes('规模'))
+  check('注明 2021–2023 本专科数取自统计年鉴', JSON.stringify(employmentMeta).includes('2021'))
+  check(
+    '2025 KPI：就业人员 72504 万、城镇 47535 万（65.6%）',
+    employmentMeta.kpi_2025?.employment_wan === 72504 &&
+      employmentMeta.kpi_2025?.urban_employment_wan === 47535 &&
+      employmentMeta.kpi_2025?.urban_employment_share_pct === 65.6,
+  )
+}
+
 console.log('')
 if (failures.length) {
   console.error(`校验失败：${failures.length} 项未通过（通过 ${passed} 项）`)

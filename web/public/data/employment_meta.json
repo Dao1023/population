@@ -1,0 +1,57 @@
+{
+  "title": "中国就业与高等教育数据",
+  "source": "教育部《全国教育事业发展统计公报》（2000–2025）；国家统计局《中国统计年鉴 2025》；国家统计局《中华人民共和国 2025 年国民经济和社会发展统计公报》",
+  "generated_by": "scripts/build_employment_data.mjs",
+  "generated_at": "2026-12-25",
+  "cutoff": {
+    "graduates": "2025 年",
+    "gross_enrollment_rate": "2025 年",
+    "employment_industry": "2024 年",
+    "unemployment": "2025 年"
+  },
+  "kpi_2025": {
+    "employment_wan": 72504,
+    "urban_employment_wan": 47535,
+    "urban_employment_share_pct": 65.6,
+    "urban_new_jobs_wan": 1267
+  },
+  "units": {
+    "graduates_wan": "万人",
+    "undergrad_graduates_wan": "万人",
+    "postgraduate_graduates_wan": "万人",
+    "gross_enrollment_rate_pct": "%",
+    "employment_wan": "万人",
+    "primary_wan": "万人",
+    "secondary_wan": "万人",
+    "tertiary_wan": "万人",
+    "primary_pct": "%",
+    "secondary_pct": "%",
+    "tertiary_pct": "%",
+    "unemployment_annual_avg_pct": "%",
+    "unemployment_dec_pct": "%"
+  },
+  "definitions": {
+    "graduates_wan": "全国普通高等学校毕业生人数 = 普通、职业本专科毕业生 + 研究生毕业生（博士 + 硕士）。不含成人本专科、网络本专科。",
+    "undergrad_graduates_wan": "普通、职业本专科毕业生（含普通本科、职业本科、高职（专科）），即历年《全国教育事业发展统计公报》口径。",
+    "postgraduate_graduates_wan": "研究生毕业生（博士 + 硕士）。",
+    "gross_enrollment_rate_pct": "高等教育毛入学率 = 高等教育在学人数 ÷ 适龄人口 × 100%。",
+    "employment_wan": "全国就业人员，年末数。",
+    "primary_pct": "第一产业就业人员占全国就业人员比重；第二、三产业同。",
+    "unemployment_annual_avg_pct": "全国城镇调查失业率 1–12 月平均值（调查失业率，不是城镇登记失业率）。",
+    "unemployment_dec_pct": "全国城镇调查失业率 12 月值（2018 年为 12 月份数据）。"
+  },
+  "notes": [
+    "「毕业生数」是《全国教育事业发展统计公报》的实测毕业生数；「高校毕业生规模」是教育部/人社部就业工作使用的按届预计数，发布更早、口径不同，两者不能混用。",
+    "2000–2024 三次产业就业人员与占比来自《中国统计年鉴 2025》表 4-2（年末数）；原表四舍五入，2001、2008、2009 年三产之和与总计差 1 万人。",
+    "2025 年全国就业人员 72504 万人、城镇就业人员 47535 万人（占 65.6%）、城镇新增就业 1267 万人仅见《2025 年国民经济和社会发展统计公报》，无分产业数，未入 industry 表。",
+    "城镇调查失业率 2019–2024 年年均为 1–12 月平均；2018 年只有 12 月值，故 unemployment_annual_avg_pct 留空。",
+    "未采用 16–24 岁城镇青年失业率：2023 年 6–11 月暂停发布，2023 年 12 月起改为「不含在校生」口径，跨年不连续。",
+    "高等教育毛入学率 2000–2024 来自《中国统计年鉴 2025》表 21-13；2025 来自《2025 年全国教育事业发展统计公报》。",
+    "2021–2023 年普通、职业本专科毕业生数在教育部公报原文未单独给出，取自《中国统计年鉴 2025》表 21-8（与其余年份口径一致）。"
+  ],
+  "files": {
+    "employment_graduates.csv": "year,graduates_wan,undergrad_graduates_wan,postgraduate_graduates_wan,gross_enrollment_rate_pct",
+    "employment_industry.csv": "year,employment_wan,primary_wan,secondary_wan,tertiary_wan,primary_pct,secondary_pct,tertiary_pct",
+    "employment_unemployment.csv": "year,unemployment_annual_avg_pct,unemployment_dec_pct"
+  }
+}

@@ -17,6 +17,11 @@ const routes = [
     component: () => import('../pages/MarriagePage.vue'),
   },
   {
+    path: '/employment',
+    name: 'employment',
+    component: () => import('../pages/EmploymentPage.vue'),
+  },
+  {
     path: '/:pathMatch(.*)*',
     name: 'not-found',
     component: () => import('../pages/NotFoundPage.vue'),
