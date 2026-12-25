@@ -47,9 +47,22 @@ const filteredHotspotData = computed(() => {
     years: filteredYears,
     series: series.map(s => ({
       name: s.name,
+      centerAge: s.centerAge,
       data: indices.map(i => s.data[i]),
+      peakYear: s.peakYear,
+      peakValue: s.peakValue,
     })),
   }
+})
+
+// 总人口指数（2020 = 100），作为选中品类走势的参照线
+const filteredPopulationIndex = computed(() => {
+  const base = timelineStats.value.find(s => s.year === 2020)?.total
+  if (!base) return []
+  return filteredStats.value.map(s => ({
+    year: s.year,
+    value: Math.round((s.total / base) * 1000) / 10,
+  }))
 })
 
 function play() {
@@ -200,38 +213,15 @@ onUnmounted(() => {
         <OverviewChart :stats="filteredStats" />
       </div>
 
-      <!-- 消费热点指数图 -->
-      <div class="panel p-2">
-        <HotspotChart :hotspotData="filteredHotspotData" />
-      </div>
-
-      <!-- 消费热点中心年龄 -->
-      <div class="panel p-4">
-        <div class="flex items-center justify-between">
-          <h2 class="text-base font-semibold">消费热点中心年龄</h2>
-          <button class="btn btn-xs btn-ghost" @click="hotspots.forEach(h => h.enabled = !h.enabled)">{{ hotspots.every(h => h.enabled) ? '全不选' : '全选' }}</button>
-        </div>
-        <div class="mb-2">
-          <div class="py-1 text-sm">分布宽度 σ = {{ hotspotSigma }}</div>
-          <input type="range" v-model.number="hotspotSigma" min="0.1" max="3" step="0.1" class="range range-sm range-accent" />
-        </div>
-        <div class="divider my-1"></div>
-        <div class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-          <div v-for="h in hotspots" :key="h.name">
-            <label class="flex cursor-pointer items-center gap-2 py-1">
-              <input type="checkbox" v-model="h.enabled" class="checkbox checkbox-sm checkbox-accent" />
-              <span class="label-text text-sm">{{ h.name }} {{ h.centerAge }}岁</span>
-            </label>
-            <input
-              type="range"
-              v-model.number="h.centerAge"
-              min="0"
-              max="100"
-              step="1"
-              class="range range-sm range-accent"
-            />
-          </div>
-        </div>
+      <!-- 消费热点指数 -->
+      <div class="panel">
+        <HotspotChart
+          :hotspot-data="filteredHotspotData"
+          :population-index="filteredPopulationIndex"
+          :current-year="currentYear"
+          :hotspots="hotspots"
+          v-model:sigma="hotspotSigma"
+        />
       </div>
     </div>
   </div>

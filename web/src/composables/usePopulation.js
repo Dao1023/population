@@ -1,5 +1,8 @@
 import { ref, computed } from 'vue'
 
+// 消费热点指数的基期：2020 年 = 100
+const HOTSPOT_BASE_YEAR = 2020
+
 /**
  * 人口模拟 composable
  * 加载原始数据，根据参数实时模拟人口分布
@@ -163,27 +166,59 @@ export function usePopulation() {
     return timeline.value.map(t => ({ year: t.year, ...calcStats(a, t.populations) }))
   })
 
-  // 消费热点指数数据
+  // 消费热点指数：2020 = 100 的可比指数
+  //
+  // 原实现把「Σ 人口 × 正态权重」的绝对人口数直接当指数（量级差 7.5 倍），
+  // 且 250 年 × 101 岁 × 11 品类逐格算 Math.exp（约 28 万次/重算）。
+  // 现在：权重只跟（年龄, 中心年龄, σ）有关 —— 先算 101 个权重，再对 250 年做点积
+  // （exp 只剩 101×11 次）；当年热度 ÷ 2020 年热度 × 100，得到可比的指数。
   const hotspotChartData = computed(() => {
     const tl = timeline.value
     if (!tl.length) return { years: [], series: [] }
 
     const years = tl.map(t => t.year)
     const a = ages.value
+    const basePos = years.indexOf(HOTSPOT_BASE_YEAR)
+    if (basePos < 0) return { years, series: [] }
 
-    const series = hotspots.value.filter(h => h.enabled).map(h => ({
-      name: h.name,
-      data: tl.map(t => {
+    const sigma = HOTSPOT_SIGMA.value
+    const series = hotspots.value.filter(h => h.enabled).map(h => {
+      // 权重只跟年龄有关：101 个 exp，之后 250 年只是点积
+      const weights = new Float64Array(a.length)
+      for (let i = 0; i < a.length; i++) {
+        const z = (a[i] - h.centerAge) / sigma
+        weights[i] = Math.exp(-0.5 * z * z)
+      }
+
+      const raw = new Float64Array(tl.length)
+      for (let t = 0; t < tl.length; t++) {
+        const pop = tl[t].populations
         let intensity = 0
         for (let i = 0; i < a.length; i++) {
-          const w = Math.exp(-0.5 * ((a[i] - h.centerAge) / HOTSPOT_SIGMA.value) ** 2)
-          intensity += t.populations[i] * w
+          intensity += pop[i] * weights[i]
         }
-        return Math.round(intensity)
-      }),
-    }))
+        raw[t] = intensity
+      }
 
-    return { years, series }
+      // 指数：2020 年 = 100。用未取整的原始热度做分母，一条线内自洽。
+      const base = raw[basePos] || 1
+      const data = new Array(tl.length)
+      let peakIdx = 0
+      for (let t = 0; t < tl.length; t++) {
+        data[t] = Math.round((raw[t] / base) * 1000) / 10
+        if (raw[t] > raw[peakIdx]) peakIdx = t
+      }
+
+      return {
+        name: h.name,
+        centerAge: h.centerAge,
+        data,
+        peakYear: years[peakIdx],
+        peakValue: data[peakIdx],
+      }
+    })
+
+    return { years, baseYear: HOTSPOT_BASE_YEAR, series }
   })
 
   return {
