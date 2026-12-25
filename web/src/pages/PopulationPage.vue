@@ -13,7 +13,7 @@ const {
   hotspots, hotspotChartData, hotspotSigma,
 } = usePopulation()
 
-const currentYear = ref(2020)
+const currentYear = ref(2025)
 const playing = ref(false)
 let timer = null
 
@@ -131,7 +131,7 @@ onUnmounted(() => {
           <button class="btn btn-primary btn-sm" @click="play">
             {{ playing ? '暂停' : '播放' }}
           </button>
-          <button class="btn btn-ghost btn-sm" @click="currentYear = 2020; stop()">重置</button>
+          <button class="btn btn-ghost btn-sm" @click="currentYear = 2025; stop()">重置</button>
           <input
             type="range"
             :min="yearRange.min"
