@@ -9,6 +9,7 @@ import SourceNote from '../components/ui/SourceNote.vue'
 
 const {
   graduates,
+  forecast,
   industry,
   unemployment,
   meta,
@@ -39,13 +40,32 @@ const TONE_CLASS = {
   danger: 'text-[#dc2626]',
 }
 
+const forecastSummary = computed(() => {
+  const f = forecast.value
+  if (!f.length) return null
+  const peak = f.reduce((best, r) => (r.graduates_wan > best.graduates_wan ? r : best), f[0])
+  const get = y => f.find(r => r.year === y)
+  return {
+    first: f[0],
+    peak,
+    y2030: get(2030),
+    y2035: get(2035),
+    y2040: get(2040),
+    last: f[f.length - 1],
+    ku: f[0]?.undergrad_coefficient_pct,
+    kp: f[0]?.postgrad_coefficient_pct,
+  }
+})
+
 const sourceText = computed(
-  () => meta.value?.source || '教育部《全国教育事业发展统计公报》；国家统计局《中国统计年鉴》',
+  () =>
+    (meta.value?.source || '教育部《全国教育事业发展统计公报》；国家统计局《中国统计年鉴》') +
+    '；毕业生预测另取本站 full_population_projection.csv 分年龄人口投影',
 )
 const asOfText = computed(() => {
   const c = meta.value?.cutoff
-  if (!c) return '毕业生、毛入学率、失业率截至 2025 年；三次产业截至 2024 年'
-  return `毕业生与毛入学率截至 ${c.graduates}；三次产业截至 ${c.employment_industry}；城镇调查失业率截至 ${c.unemployment}`
+  if (!c) return '毕业生、毛入学率、失业率截至 2025 年；三次产业截至 2024 年；毕业生预测推演至 2045 年'
+  return `毕业生与毛入学率截至 ${c.graduates}；毕业生预测 ${c.graduates_forecast || '2026–2045 年（情景推演）'}；三次产业截至 ${c.employment_industry}；城镇调查失业率截至 ${c.unemployment}`
 })
 
 const headline = computed(() => {
@@ -111,17 +131,27 @@ function retry() {
         </div>
       </div>
 
-      <!-- 主图：大学毕业生人数 -->
+      <!-- 主图：大学毕业生人数（实测 + 预测） -->
       <section class="panel p-4 sm:p-5">
         <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <h2 class="text-base font-semibold text-[#0f172a]">每年大学毕业生人数</h2>
-          <span class="text-[11px] text-[#94a3b8]">2000–2025 · 单位：万人</span>
+          <span class="text-[11px] text-[#94a3b8]">2000–2025 实测 · 2026–2045 预测 · 单位：万人</span>
         </div>
-        <GraduatesChart :data="graduates" :height="370" class="mt-2" />
+        <GraduatesChart :data="graduates" :forecast="forecast" :height="370" class="mt-2" />
         <p class="mt-1 text-[11.5px] leading-relaxed text-[#64748b]">
-          全国普通高等学校毕业生人数 = <b>普通、职业本专科毕业生</b> + <b>研究生毕业生</b>，不含成人本专科、网络本专科。
+          蓝色实线为实测：全国普通高等学校毕业生人数 = <b>普通、职业本专科毕业生</b> + <b>研究生毕业生</b>，不含成人本专科、网络本专科。
           {{ latestGraduates?.year }} 年为 {{ latestGraduates?.undergrad_graduates_wan.toFixed(2) }} + {{ latestGraduates?.postgraduate_graduates_wan.toFixed(2) }} =
           <b>{{ latestGraduates?.graduates_wan.toFixed(2) }} 万人</b>；2021→2022 年增加 149.7 万，是长序列里最大的一次台阶，读图时不宜直接外推。
+        </p>
+        <p v-if="forecastSummary" class="mt-1 text-[11.5px] leading-relaxed text-[#64748b]">
+          <b>橙色虚线为预测（{{ forecastSummary.first.year }}–{{ forecastSummary.last.year }}）：</b>按「对应入学队列 18 岁人口 × 毕业生产出系数」推演——
+          本专科取 t−4 年为中心的 18 岁人口 3 年均值 × <b>{{ forecastSummary.ku.toFixed(2) }}%</b>，研究生取 t−6 年为中心的 18 岁人口 3 年均值 × <b>{{ forecastSummary.kp.toFixed(2) }}%</b>，
+          系数由 {{ latestGraduates?.year }} 年实测反推并冻结。毛入学率（{{ latestGraduates?.gross_enrollment_rate_pct }}%）是「在学人数 ÷ 18–22 岁适龄人口」的存量比，并不等于年度毕业生产出率，故不直接相乘。
+          基线预计 {{ forecastSummary.first.year }} 年 {{ forecastSummary.first.graduates_wan.toFixed(0) }} 万、{{ forecastSummary.y2030.year }} 年 {{ forecastSummary.y2030.graduates_wan.toFixed(0) }} 万，于
+          <b>{{ forecastSummary.peak.year }} 年见顶 {{ forecastSummary.peak.graduates_wan.toFixed(0) }} 万</b>后回落，{{ forecastSummary.y2040.year }} 年约 {{ forecastSummary.y2040.graduates_wan.toFixed(0) }} 万；浅橙区上下限为系数 ±5% 敏感性情景。
+        </p>
+        <p v-if="forecastSummary" class="mt-1 text-[11.5px] leading-relaxed text-[#64748b]">
+          <b>回测与不确定性：</b>用冻结的 {{ latestGraduates?.year }} 年系数回测 2015–2025 年，MAPE 为 46.5%（近三年 2.5%）；若每期只用前 3 年系数样本外滚动外推，MAPE 为 15.0% 且逐年低估，反映升学比例持续上行与 2021→2022 年政策台阶。预测同时受人口投影假设、招生/考研政策变化影响，<b>属情景推演，非官方预测</b>。
         </p>
         <p class="mt-1 text-[11.5px] leading-relaxed text-[#64748b]">
           <b>口径提醒：</b>这是统计公报的实测「毕业生数」，不是就业工作发布会上更早使用的「高校毕业生规模」（如 2025 届约 1222 万、2024 届约 1179 万，按届预计、统计时点不同）。本站所有数值统一用前者。
@@ -180,7 +210,7 @@ function retry() {
 
       <SourceNote
         :source="sourceText"
-        caliber="毕业生人数 = 普通、职业本专科毕业生 + 研究生毕业生，不含成人/网络本专科；这是统计公报实测「毕业生数」，不是「高校毕业生规模」预计数。就业人员为年末数，三次产业占比合计 100%。城镇调查失业率为 1–12 月平均（2018 年仅有 12 月值）。"
+        caliber="毕业生人数 = 普通、职业本专科毕业生 + 研究生毕业生，不含成人/网络本专科；这是统计公报实测「毕业生数」，不是「高校毕业生规模」预计数。2026 年起预测按 t−4（本专科）/ t−6（研究生）入学队列 18 岁人口均值 × 2025 年实测反推产出系数（75.35% / 8.11%）推演，非官方预测；就业人员为年末数，三次产业占比合计 100%；城镇调查失业率为 1–12 月平均（2018 年仅有 12 月值）。"
         :asof="asOfText"
       />
     </div>

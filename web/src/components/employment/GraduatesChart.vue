@@ -5,10 +5,11 @@ import { buildGraduatesOption } from '../../lib/employmentOptions.js'
 
 const props = defineProps({
   data: { type: Array, default: () => [] },
+  forecast: { type: Array, default: () => [] },
   height: { type: Number, default: 340 },
 })
 
-const option = computed(() => buildGraduatesOption(props.data))
+const option = computed(() => buildGraduatesOption(props.data, props.forecast))
 const hasData = computed(() => Boolean(option.value.series?.length))
 </script>
 

@@ -2,10 +2,11 @@ import { ref, computed } from 'vue'
 
 /**
  * 就业数据 composable（模块级单例）
- * - 三份 CSV 转出的 JSON + meta 只 fetch 一次，切页回来不重复请求
+ * - 就业 CSV 转出的 JSON + meta 只 fetch 一次，切页回来不重复请求
  * - ensureLoaded() 幂等；失败后重置，允许重试
  */
 const graduates = ref([])
+const forecast = ref([])
 const industry = ref([])
 const unemployment = ref([])
 const meta = ref(null)
@@ -27,12 +28,14 @@ function ensureLoaded() {
   error.value = null
   loadPromise = Promise.all([
     fetchJson('employment_graduates.json'),
+    fetchJson('employment_graduates_forecast.json'),
     fetchJson('employment_industry.json'),
     fetchJson('employment_unemployment.json'),
     fetchJson('employment_meta.json'),
   ])
-    .then(([g, i, u, m]) => {
+    .then(([g, f, i, u, m]) => {
       graduates.value = Array.isArray(g) ? g : []
+      forecast.value = Array.isArray(f) ? f : []
       industry.value = Array.isArray(i) ? i : []
       unemployment.value = Array.isArray(u) ? u : []
       meta.value = m
@@ -121,6 +124,7 @@ const kpis = computed(() => {
 export function useEmploymentData() {
   return {
     graduates,
+    forecast,
     industry,
     unemployment,
     meta,
