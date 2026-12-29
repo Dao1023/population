@@ -1,20 +1,23 @@
 {
   "title": "中国就业与高等教育数据",
-  "source": "教育部《全国教育事业发展统计公报》（2000–2025）；国家统计局《中国统计年鉴 2025》；国家统计局《中华人民共和国 2025 年国民经济和社会发展统计公报》",
+  "source": "教育部《全国教育事业发展统计公报》（2000–2025）；国家统计局《中国统计年鉴 2025》；国家统计局《中华人民共和国 2025 年国民经济和社会发展统计公报》及各年统计公报；人力资源和社会保障部《2025 年度人力资源和社会保障事业发展统计公报》；国家统计局月度分年龄组失业率（2023-12 起，2026-11 止）",
   "generated_by": "scripts/build_employment_data.mjs",
-  "generated_at": "2026-12-25",
+  "generated_at": "2026-12-29",
   "cutoff": {
     "graduates": "2025 年",
     "gross_enrollment_rate": "2025 年",
     "graduates_forecast": "2026–2045 年（情景推演，系数冻结在 2025 年）",
     "employment_industry": "2024 年",
-    "unemployment": "2025 年"
+    "unemployment": "2025 年",
+    "supply_demand": "2025 年（2021–2025）",
+    "youth_unemployment": "2026-11（月度，2023-12 起）"
   },
   "kpi_2025": {
     "employment_wan": 72504,
     "urban_employment_wan": 47535,
     "urban_employment_share_pct": 65.6,
-    "urban_new_jobs_wan": 1267
+    "urban_new_jobs_wan": 1267,
+    "urban_employment_net_wan": 190
   },
   "units": {
     "graduates_wan": "万人",
@@ -29,7 +32,18 @@
     "secondary_pct": "%",
     "tertiary_pct": "%",
     "unemployment_annual_avg_pct": "%",
-    "unemployment_dec_pct": "%"
+    "unemployment_dec_pct": "%",
+    "urban_new_jobs_wan": "万人",
+    "urban_reemployment_wan": "万人",
+    "urban_difficult_jobs_wan": "万人",
+    "urban_employment_wan": "万人",
+    "urban_employment_prev_wan": "万人",
+    "urban_employment_net_wan": "万人",
+    "graduates_to_new_jobs_pct": "%",
+    "graduates_to_net_multiple": "倍",
+    "youth_16_24_unemployment_pct": "%",
+    "youth_25_29_unemployment_pct": "%",
+    "youth_30_59_unemployment_pct": "%"
   },
   "definitions": {
     "graduates_wan": "全国普通高等学校毕业生人数 = 普通、职业本专科毕业生 + 研究生毕业生（博士 + 硕士）。不含成人本专科、网络本专科。",
@@ -39,22 +53,37 @@
     "employment_wan": "全国就业人员，年末数。",
     "primary_pct": "第一产业就业人员占全国就业人员比重；第二、三产业同。",
     "unemployment_annual_avg_pct": "全国城镇调查失业率 1–12 月平均值（调查失业率，不是城镇登记失业率）。",
-    "unemployment_dec_pct": "全国城镇调查失业率 12 月值（2018 年为 12 月份数据）。"
+    "unemployment_dec_pct": "全国城镇调查失业率 12 月值（2018 年为 12 月份数据）。",
+    "urban_new_jobs_wan": "城镇新增就业人数 = 报告期内城镇累计新就业人员数 − 自然减员人数（人社部口径）。含城镇失业人员再就业、就业困难人员就业等，属于毛流量，不是城镇就业人员的净增量。",
+    "urban_reemployment_wan": "城镇失业人员再就业人数（人社部口径，公共就业服务机构登记）。",
+    "urban_difficult_jobs_wan": "就业困难人员就业人数（大龄、身有残疾、享受最低生活保障、连续失业一年以上等人员）。",
+    "urban_employment_wan": "城镇就业人员，年末数（国家统计局）。",
+    "urban_employment_net_wan": "城镇就业人员净增 = 当年末 − 上年末（万人）。为净流量，含农民工进城与返乡、退休、退出劳动力市场等全部变动；2021 年以 2020 年末 46271 万为基期。",
+    "graduates_to_new_jobs_pct": "高校毕业生 ÷ 城镇新增就业 × 100%。分子分母统计范围不同（毕业生含升学、出国、灵活就业、返乡等去向；城镇新增就业含失业人员再就业），只用于量级对照，不是「毕业生占岗位的比例」。",
+    "graduates_to_net_multiple": "高校毕业生 ÷ 城镇就业人员净增（倍）。净增 ≤ 0 的年份留空；只用于量级对照，不能读作「挤占」。",
+    "youth_16_24_unemployment_pct": "全国城镇不包含在校生的 16–24 岁劳动力调查失业率（%），月度、未季调；分母为城镇该年龄组劳动力（就业 + 失业），2023-12 起新口径。",
+    "youth_25_29_unemployment_pct": "全国城镇不包含在校生的 25–29 岁劳动力调查失业率（%），月度、未季调，2023-12 起发布。",
+    "youth_30_59_unemployment_pct": "全国城镇不包含在校生的 30–59 岁劳动力调查失业率（%），月度、未季调，2023-12 起发布。"
   },
   "notes": [
     "「毕业生数」是《全国教育事业发展统计公报》的实测毕业生数；「高校毕业生规模」是教育部/人社部就业工作使用的按届预计数，发布更早、口径不同，两者不能混用。",
     "2000–2024 三次产业就业人员与占比来自《中国统计年鉴 2025》表 4-2（年末数）；原表四舍五入，2001、2008、2009 年三产之和与总计差 1 万人。",
     "2025 年全国就业人员 72504 万人、城镇就业人员 47535 万人（占 65.6%）、城镇新增就业 1267 万人仅见《2025 年国民经济和社会发展统计公报》，无分产业数，未入 industry 表。",
     "城镇调查失业率 2019–2024 年年均为 1–12 月平均；2018 年只有 12 月值，故 unemployment_annual_avg_pct 留空。",
-    "未采用 16–24 岁城镇青年失业率：2023 年 6–11 月暂停发布，2023 年 12 月起改为「不含在校生」口径，跨年不连续。",
+    "青年失业率只用 2023-12 起「不含在校生」新口径（16–24、25–29、30–59 岁），共 36 个月（2023-12 至 2026-11）逐月硬编码、不插值；旧口径（含在校生，2023-06 为 21.3%）自 2023 年 8–11 月暂停发布后不再延续，与新口径不可比，未接入本页。",
     "高等教育毛入学率 2000–2024 来自《中国统计年鉴 2025》表 21-13；2025 来自《2025 年全国教育事业发展统计公报》。",
     "2021–2023 年普通、职业本专科毕业生数在教育部公报原文未单独给出，取自《中国统计年鉴 2025》表 21-8（与其余年份口径一致）。",
-    "2026–2045 年毕业生预测见 employment_graduates_forecast.csv：按入学队列 18 岁人口 × 2025 年实测反推的毕业生产出系数推演，非官方预测，详见对应 source.md。"
+    "2026–2045 年毕业生预测见 employment_graduates_forecast.csv：按入学队列 18 岁人口 × 2025 年实测反推的毕业生产出系数推演，非官方预测，详见对应 source.md。",
+    "城镇新增就业是毛流量（人社部口径 = 累计新就业人员数 − 自然减员人数，含城镇失业人员再就业 532 万、就业困难人员就业 157 万，2025 年），不是净增岗位；城镇就业人员净增是年末存量之差（净流量，含农民工、退休、退出劳动力市场等全部变动）。两者与高校毕业生统计范围不同，不得相除得出「毕业生挤占多少岗位」，页面比值只作量级对照。",
+    "2021–2025 年城镇新增就业 1269、1206、1244、1256、1267 万人；城镇就业人员净增 +502、−842、+1101、+313、+190 万人。2022 年城镇就业人员比上年末减少 842 万、而城镇新增就业仍有 1206 万，是「毛流量 ≠ 净增」最直接的一例。2025 年城镇就业净增 190 万与全国就业人员比上年减少 935 万（73439→72504）分属城镇/全国两个口径，不在同一张图里比较。",
+    "青年失业率的分母是城镇 16–24 岁（不含在校生）劳动力（就业 + 失业），不是全部青年人口；2023 年 16–24 岁城镇人口中在校学生约 6200 万（六成多）、非在校生约 3400 万。发布的是未季调原始值，跨月比较应看同月同比。"
   ],
   "files": {
     "employment_graduates.csv": "year,graduates_wan,undergrad_graduates_wan,postgraduate_graduates_wan,gross_enrollment_rate_pct",
     "employment_graduates_forecast.csv": "year,graduates_wan,undergrad_graduates_wan,postgraduate_graduates_wan,graduates_low_wan,graduates_high_wan,undergrad_cohort_year,undergrad_cohort18_wan,postgrad_cohort_year,postgrad_cohort18_wan,undergrad_coefficient_pct,postgrad_coefficient_pct",
     "employment_industry.csv": "year,employment_wan,primary_wan,secondary_wan,tertiary_wan,primary_pct,secondary_pct,tertiary_pct",
-    "employment_unemployment.csv": "year,unemployment_annual_avg_pct,unemployment_dec_pct"
+    "employment_unemployment.csv": "year,unemployment_annual_avg_pct,unemployment_dec_pct",
+    "employment_supply_demand.csv": "year,graduates_wan,urban_new_jobs_wan,urban_reemployment_wan,urban_difficult_jobs_wan,urban_employment_wan,urban_employment_prev_wan,urban_employment_net_wan,graduates_to_new_jobs_pct,graduates_to_net_multiple",
+    "employment_youth_unemployment.csv": "month,youth_16_24_unemployment_pct,youth_25_29_unemployment_pct,youth_30_59_unemployment_pct"
   }
 }

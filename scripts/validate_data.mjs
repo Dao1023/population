@@ -450,6 +450,142 @@ if (unemployment) {
   )
 }
 
+console.log('\n[就业] employment_supply_demand.json')
+const supply = load('employment_supply_demand.json')
+if (supply) {
+  check('行数 = 5', supply.length === 5, `实际 ${supply.length}`)
+  const years = supply.map(r => r.year)
+  check('年份 2021–2025 连续', years.every((y, i) => y === 2021 + i), `${years[0]}–${years[years.length - 1]}`)
+  const get = y => supply.find(r => r.year === y)
+  check(
+    '2025 关键值：毕业生 1221.75 / 新增就业 1267（再就业 532、困难人员 157）/ 年末 47535 / 上年末 47345 / 净增 190',
+    near(get(2025)?.graduates_wan, 1221.75, 0.005) &&
+      get(2025)?.urban_new_jobs_wan === 1267 &&
+      get(2025)?.urban_reemployment_wan === 532 &&
+      get(2025)?.urban_difficult_jobs_wan === 157 &&
+      get(2025)?.urban_employment_wan === 47535 &&
+      get(2025)?.urban_employment_prev_wan === 47345 &&
+      get(2025)?.urban_employment_net_wan === 190,
+  )
+  check(
+    '2021–2025 城镇新增就业 = 1269 / 1206 / 1244 / 1256 / 1267',
+    [1269, 1206, 1244, 1256, 1267].every((v, i) => get(2021 + i)?.urban_new_jobs_wan === v),
+  )
+  check(
+    '2021–2025 城镇就业人员年末 = 46773 / 45931 / 47032 / 47345 / 47535',
+    [46773, 45931, 47032, 47345, 47535].every((v, i) => get(2021 + i)?.urban_employment_wan === v),
+  )
+  check('2021 基期上年末 = 46271（2020 年末）', get(2021)?.urban_employment_prev_wan === 46271)
+  const netBad = supply.filter(r => r.urban_employment_wan - r.urban_employment_prev_wan !== r.urban_employment_net_wan)
+  check('净增 = 当年末 − 上年末（逐行）', netBad.length === 0, `异常 ${netBad.length} 条`)
+  const chainBad = supply.filter((r, i) => i > 0 && r.urban_employment_prev_wan !== supply[i - 1].urban_employment_wan)
+  check('上年末 = 上一年年末（存量序列首尾相接）', chainBad.length === 0, `断点 ${chainBad.length} 处`)
+  check(
+    '2022 净增 = −842（当年城镇新增就业仍有 1206 万，毛流量与净增反向）',
+    get(2022)?.urban_employment_net_wan === -842 && get(2022)?.urban_new_jobs_wan === 1206,
+  )
+  const ratioBad = supply.filter(r => Math.abs(r.graduates_to_new_jobs_pct - (r.graduates_wan / r.urban_new_jobs_wan) * 100) > 0.005)
+  check('毕业生 ÷ 城镇新增就业（%）逐行可复算（误差 ≤ 0.005）', ratioBad.length === 0, `异常 ${ratioBad.length} 条`)
+  check('2025 毕业生 ÷ 城镇新增就业 = 96.43%（约 96.4%）', near(get(2025)?.graduates_to_new_jobs_pct, 96.43, 0.005))
+  const multipleBad = supply.filter(r =>
+    r.urban_employment_net_wan > 0
+      ? Math.abs(r.graduates_to_net_multiple - r.graduates_wan / r.urban_employment_net_wan) > 0.005
+      : r.graduates_to_net_multiple !== null,
+  )
+  check('毕业生 ÷ 净增（倍）逐行可复算；净增 ≤ 0 的年份留空', multipleBad.length === 0, `异常 ${multipleBad.length} 条`)
+  check('2025 毕业生 ÷ 净增 = 6.43 倍（约 6.4 倍）', near(get(2025)?.graduates_to_net_multiple, 6.43, 0.005))
+  check('2022 净增为负 → 倍数留空（null）', get(2022)?.graduates_to_net_multiple === null)
+  const netSum = supply.reduce((s, r) => s + r.urban_employment_net_wan, 0)
+  check(
+    '五年净增之和 = 47535 − 46271 = 1264',
+    netSum === 1264 && netSum === get(2025)?.urban_employment_wan - get(2021)?.urban_employment_prev_wan,
+    `实际 ${netSum}`,
+  )
+  check(
+    '2021→2025 毕业生 +35.2%、城镇新增就业 −0.2%（几乎零增长）',
+    near((get(2025).graduates_wan / get(2021).graduates_wan - 1) * 100, 35.18, 0.05) &&
+      near((get(2025).urban_new_jobs_wan / get(2021).urban_new_jobs_wan - 1) * 100, -0.16, 0.05),
+  )
+  const gradRows = Array.isArray(graduates) ? graduates : []
+  const gradBad = supply.filter(r => {
+    const g = gradRows.find(x => x.year === r.year)
+    return !g || Math.abs(g.graduates_wan - r.graduates_wan) > 0.005
+  })
+  check('graduates_wan 与 employment_graduates.json 逐年一致', gradBad.length === 0, `不一致 ${gradBad.length} 条`)
+  check(
+    '分项合理：再就业、困难人员就业均小于城镇新增就业；比值落在 50–120% / 1–10 倍',
+    supply.every(
+      r =>
+        r.urban_reemployment_wan < r.urban_new_jobs_wan &&
+        r.urban_difficult_jobs_wan < r.urban_reemployment_wan &&
+        inRange(r.graduates_to_new_jobs_pct, 50, 120) &&
+        (r.graduates_to_net_multiple === null || inRange(r.graduates_to_net_multiple, 1, 10)),
+    ),
+  )
+}
+
+console.log('\n[就业] employment_youth_unemployment.json')
+const youth = load('employment_youth_unemployment.json')
+if (youth) {
+  check('行数 = 36', youth.length === 36, `实际 ${youth.length}`)
+  const months = youth.map(r => r.month)
+  const expected = []
+  for (let y = 2023, m = 12; expected.length < 36; ) {
+    expected.push(`${y}-${String(m).padStart(2, '0')}`)
+    m = m === 12 ? ((y += 1), 1) : m + 1
+  }
+  check('月份 2023-12 至 2026-11 连续无缺', months.every((m, i) => m === expected[i]), `${months[0]}–${months[months.length - 1]}`)
+  const get = m => youth.find(r => r.month === m)
+  const K16 = 'youth_16_24_unemployment_pct'
+  const K25 = 'youth_25_29_unemployment_pct'
+  const K30 = 'youth_30_59_unemployment_pct'
+  check(
+    '2023-12 起点 = 14.9 / 6.1 / 3.9',
+    near(get('2023-12')?.[K16], 14.9, 0.001) && near(get('2023-12')?.[K25], 6.1, 0.001) && near(get('2023-12')?.[K30], 3.9, 0.001),
+  )
+  check(
+    '2025-12 = 16.5 / 6.9 / 3.9',
+    near(get('2025-12')?.[K16], 16.5, 0.001) && near(get('2025-12')?.[K25], 6.9, 0.001) && near(get('2025-12')?.[K30], 3.9, 0.001),
+  )
+  check(
+    '2026-08 = 18.9 / 7.5 / 3.9（并列最高）',
+    near(get('2026-08')?.[K16], 18.9, 0.001) && near(get('2026-08')?.[K25], 7.5, 0.001) && near(get('2026-08')?.[K30], 3.9, 0.001),
+  )
+  check(
+    '2026-11 最新 = 16.7 / 7.4 / 3.9',
+    near(get('2026-11')?.[K16], 16.7, 0.001) && near(get('2026-11')?.[K25], 7.4, 0.001) && near(get('2026-11')?.[K30], 3.9, 0.001),
+  )
+  check('36 个月三组数值齐全、无空值（逐月硬编码，不插值）', youth.every(r => [K16, K25, K30].every(k => inRange(r[k], 2, 25))))
+  const v16 = youth.map(r => r[K16])
+  check('16–24 岁全序列在 13–19.5% 之间', v16.every(v => inRange(v, 13, 19.5)), `${Math.min(...v16)}–${Math.max(...v16)}`)
+  check(
+    '极值：最高 18.9（2025-08、2026-08 两个月）、最低 13.2（2024-06）',
+    Math.max(...v16) === 18.9 &&
+      v16.filter(v => v === 18.9).length === 2 &&
+      near(get('2025-08')?.[K16], 18.9, 0.001) &&
+      near(get('2026-08')?.[K16], 18.9, 0.001) &&
+      Math.min(...v16) === 13.2 &&
+      near(get('2024-06')?.[K16], 13.2, 0.001),
+  )
+  check(
+    '结构次序逐月成立：16–24 岁 > 25–29 岁 > 30–59 岁',
+    youth.every(r => r[K16] > r[K25] && r[K25] > r[K30]),
+  )
+  check(
+    '25–29 岁在 6.0–7.8%、30–59 岁在 3.5–4.5%',
+    youth.every(r => inRange(r[K25], 6.0, 7.8) && inRange(r[K30], 3.5, 4.5)),
+  )
+  check(
+    '16–24 岁相邻月变动均小于 5 个百分点（无异常跳变）',
+    youth.every((r, i) => i === 0 || Math.abs(r[K16] - youth[i - 1][K16]) < 5),
+    `最大 ${Math.max(...youth.slice(1).map((r, i) => Math.abs(r[K16] - youth[i][K16]))).toFixed(1)}`,
+  )
+  check(
+    '同比可算：2026-11 较 2025-11 为 −0.2 个百分点（16.7 vs 16.9）',
+    near(get('2026-11')?.[K16] - get('2025-11')?.[K16], -0.2, 0.001),
+  )
+}
+
 console.log('\n[就业] employment_meta.json')
 const employmentMeta = load('employment_meta.json')
 if (employmentMeta) {
@@ -465,6 +601,28 @@ if (employmentMeta) {
     employmentMeta.kpi_2025?.employment_wan === 72504 &&
       employmentMeta.kpi_2025?.urban_employment_wan === 47535 &&
       employmentMeta.kpi_2025?.urban_employment_share_pct === 65.6,
+  )
+  check('kpi_2025 含城镇就业人员净增 190 万', employmentMeta.kpi_2025?.urban_employment_net_wan === 190)
+  check(
+    'cutoff 含供需三口径（2021–2025）与青年失业率（2023-12 起）',
+    String(employmentMeta.cutoff?.supply_demand || '').includes('2021–2025') &&
+      String(employmentMeta.cutoff?.youth_unemployment || '').includes('2023-12'),
+  )
+  check(
+    'notes 写明毛流量 / 净流量红线，且不作「挤占」解读',
+    ['毛流量', '净流量', '挤占', '不是净增岗位'].every(k => JSON.stringify(employmentMeta.notes || []).includes(k)),
+  )
+  check(
+    'notes 写明青年失业率为「不含在校生」新口径、与旧口径不可比',
+    ['不含在校生', '不可比', '21.3'].every(k => JSON.stringify(employmentMeta.notes || []).includes(k)),
+  )
+  check(
+    'notes 写明 2025 城镇净增与全国就业人员 −935 万不混画',
+    JSON.stringify(employmentMeta.notes || []).includes('935'),
+  )
+  check(
+    'files 登记两份新 CSV 的表头',
+    Boolean(employmentMeta.files?.['employment_supply_demand.csv'] && employmentMeta.files?.['employment_youth_unemployment.csv']),
   )
 }
 
