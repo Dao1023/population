@@ -9,7 +9,7 @@
 | 区块 | 内容 | 图/数据 |
 | --- | --- | --- |
 | KPI | 2025 大学毕业生 1221.75 万；2025 高等教育毛入学率 61.3%；2025 全国就业人员 72504 万；2025 城镇调查失业率 5.2% | 4 张数字卡 |
-| 主图 | 每年大学毕业生人数，2000–2025 | 折线 + 面积，tooltip 给本专科/研究生拆分 |
+| 主图 | 每年大学毕业生人数，2000–2025 实测 + 2026–2045 预测 | 蓝色实线 + 橙色虚线，浅橙预测区，tooltip 区分实测/预测并给出队列人口与系数 |
 | 副图 1 | 高等教育毛入学率，2000–2025 | 折线，标 50% 参考线 |
 | 副图 2 | 城镇调查失业率，2018–2025 | 1–12 月平均实线 + 12 月值虚线 |
 | 结构图 | 全国就业人员与三次产业就业结构，2000–2024 | 堆叠柱，可切「占比 % / 人数 万人」 |
@@ -25,6 +25,13 @@
 - 2000 年 100.86 万（94.98 + 5.88），2025 年 1221.75 万（1105.10 + 116.65），25 年 12.1 倍。
 - **与「高校毕业生规模」的区别**：毕业生数是《全国教育事业发展统计公报》实测；「规模」是教育部/人社部就业工作按届预计数（2025 届约 1222 万、2024 届约 1179 万），发布更早、统计时点不同。页面只用前者，并在正文和 SourceNote 写明。
 - 2021→2022 年增加 149.7 万，为长序列最大台阶，不宜直接外推。
+
+#### 2.1.1 未来毕业生预测（2026–2045）
+
+- 公式：本专科(t) = k_u × avg18(t−4)，研究生(t) = k_p × avg18(t−6)，其中 `avg18(c)` 为站内 `full_population_projection.csv` 中 c−1 / c / c+1 三年 18 岁人口均值（万人）；t−4 对应 4 年制本科/3 年制高职入学队列，t−6 对应本科 4 年 + 硕士 2 年。三年均值同时覆盖相邻出生队列并压低单岁抽样噪声。
+- 系数冻结在 2025 年实测反推值：k_u = 1105.10 ÷ avg18(2021) = 75.35%，k_p = 116.65 ÷ avg18(2019) = 8.11%；低/高情景 = 基线 × 0.95 / × 1.05。毛入学率（在学存量 ÷ 18–22 岁适龄人口）与年度毕业生流量口径不同，不直接当录取率使用。
+- 回测 2015–2025：固定 2025 系数 MAPE 46.49%（近三年 2.49%）；滚动前 3 年系数样本外 MAPE 14.98%（11 年全部低估，2022 年 −21.7% 对应 +149.7 万政策台阶）。
+- 基线关键值：2026 年 1253.65 万、2030 年 1430.43 万、2035 年峰值 1532.35 万、2040 年 1333.99 万、2045 年 807.65 万；2036 年起转降。详见 `data/employment_graduates_forecast.source.md`。
 
 ### 2.2 高等教育毛入学率
 
@@ -46,11 +53,12 @@
 | CSV | 行 | 说明 |
 | --- | --- | --- |
 | `data/employment_graduates.csv` | 26（2000–2025） | 毕业生总数、本专科、研究生、毛入学率 |
+| `data/employment_graduates_forecast.csv` | 20（2026–2045） | 预测毕业生（基线/低/高）、本专科与研究生拆分、队列人口与系数 |
 | `data/employment_industry.csv` | 25（2000–2024） | 就业人员、三次产业人数与占比 |
 | `data/employment_unemployment.csv` | 8（2018–2025） | 年均值、12 月值 |
 | `data/employment_meta.json` | — | 来源、口径、截止时点、2025 KPI |
 
-- 生成脚本：`scripts/build_employment_data.mjs`（把官方原文数值硬编码为可复核数组，生成 CSV + meta）。
+- 生成脚本：`scripts/build_employment_data.mjs`（官方原文数值硬编码为可复核数组，生成 CSV + meta）；`scripts/build_graduate_forecast.mjs`（从实测毕业生 + 人口投影生成预测 CSV 与 `.source.md`）。`pnpm data` 顺序执行就业 → 人口投影 → 毕业生预测 → csv2json → 结婚率。
 - JSON：`web/public/data/employment_*.json`，由 `scripts/csv2json.mjs` 自动生成，无需登记新文件。
 - 校验：`scripts/validate_data.mjs` 新增 `[就业]` 断言，含行数/年份连续/拆分求和/占比合计/关键年份值/meta。
 - 逐条来源与发布日期见 `data/employment_graduates.source.md`、`data/employment_industry.source.md`、`data/employment_unemployment.source.md`。
@@ -58,7 +66,7 @@
 ## 4. 实现结构
 
 - `web/src/pages/EmploymentPage.vue`：标题、KPI、主图、两张副图、就业结构、SourceNote；loading skeleton / error retry 与结婚页一致。
-- `web/src/composables/useEmploymentData.js`：模块级单例，一次 fetch 三份 JSON + meta；失败允许重试；KPI 计算。
+- `web/src/composables/useEmploymentData.js`：模块级单例，一次 fetch 四份 JSON + meta（含毕业生预测）；失败允许重试；KPI 计算。
 - `web/src/lib/employmentOptions.js`：4 个 ECharts option 纯函数（毕业生、毛入学率、三次产业、失业率），配色与全站统一。
 - `web/src/components/employment/*.vue`：4 个薄图表组件（vue-echarts + autoresize）。
 

@@ -8,6 +8,7 @@ import { graphic } from 'echarts/core'
 export const EMPLOYMENT_COLORS = {
   graduates: '#2563eb',
   graduatesSoft: '#bfdbfe',
+  forecast: '#f59e0b',
   postgraduate: '#60a5fa',
   enrollment: '#7c3aed',
   primary: '#f59e0b',
@@ -42,13 +43,24 @@ function yearLabelInterval(years) {
   return index => index === 0 || index === years.length - 1 || index % 5 === 0
 }
 
-/* ------------------------------------------------------------ 毕业生人数曲线 */
-export function buildGraduatesOption(rows = []) {
+/* ------------------------------------------------------------ 毕业生人数曲线（实测 + 预测） */
+export function buildGraduatesOption(rows = [], forecastRows = []) {
   if (!rows.length) return {}
   const data = [...rows].sort((a, b) => a.year - b.year)
-  const years = data.map(r => String(r.year))
+  const fc = [...forecastRows].sort((a, b) => a.year - b.year)
+  const observedByYear = new Map(data.map(r => [r.year, r]))
+  const forecastByYear = new Map(fc.map(r => [r.year, r]))
+  const years = [...new Set([...data.map(r => r.year), ...fc.map(r => r.year)])]
+    .sort((a, b) => a - b)
+    .map(String)
   const last = data[data.length - 1]
   const first = data[0]
+  const fcStart = fc[0]?.year
+  const fcEnd = fc[fc.length - 1]?.year
+  const peak = fc.length ? fc.reduce((best, r) => (r.graduates_wan > best.graduates_wan ? r : best), fc[0]) : null
+
+  const badge = (text, color, bg) =>
+    `<span style="display:inline-block;margin-left:4px;padding:1px 5px;border-radius:4px;font-size:10px;font-weight:600;color:${color};background:${bg}">${text}</span>`
 
   return {
     animationDuration: 500,
@@ -67,10 +79,21 @@ export function buildGraduatesOption(rows = []) {
       axisPointer: { type: 'line', lineStyle: { color: '#cbd5e1', type: 'dashed' } },
       formatter(params) {
         const year = Number(params[0]?.axisValue)
-        const row = data.find(r => r.year === year)
+        const row = observedByYear.get(year)
+        const pred = forecastByYear.get(year)
+        if (pred) {
+          return (
+            `<div style="font-weight:600;margin-bottom:4px">${year} 年${badge('预测', '#b45309', '#fef3c7')}</div>` +
+            `预测毕业生 <b>${wan(pred.graduates_wan, 2)}</b> 万人（低–高 ${wan(pred.graduates_low_wan, 1)}–${wan(pred.graduates_high_wan, 1)}）<br/>` +
+            `普通、职业本专科 <b>${wan(pred.undergrad_graduates_wan, 2)}</b> 万人<br/>` +
+            `　= 系数 ${pct(pred.undergrad_coefficient_pct, 2)}% × ${pred.undergrad_cohort_year} 年为中心的 18 岁人口均值 ${wan(pred.undergrad_cohort18_wan, 1)} 万<br/>` +
+            `研究生 <b>${wan(pred.postgraduate_graduates_wan, 2)}</b> 万人<br/>` +
+            `　= 系数 ${pct(pred.postgrad_coefficient_pct, 2)}% × ${pred.postgrad_cohort_year} 年为中心的 18 岁人口均值 ${wan(pred.postgrad_cohort18_wan, 1)} 万`
+          )
+        }
         if (!row) return ''
         return (
-          `<div style="font-weight:600;margin-bottom:4px">${year} 年</div>` +
+          `<div style="font-weight:600;margin-bottom:4px">${year} 年${badge('实测', '#1d4ed8', '#dbeafe')}</div>` +
           `毕业生 <b>${wan(row.graduates_wan, 2)}</b> 万人<br/>` +
           `普通、职业本专科 <b>${wan(row.undergrad_graduates_wan, 2)}</b> 万人<br/>` +
           `研究生 <b>${wan(row.postgraduate_graduates_wan, 2)}</b> 万人<br/>` +
@@ -97,12 +120,13 @@ export function buildGraduatesOption(rows = []) {
     },
     series: [
       {
-        name: '毕业生人数',
+        name: '毕业生人数（实测）',
         type: 'line',
-        data: data.map(r => r.graduates_wan),
+        data: years.map(y => observedByYear.get(Number(y))?.graduates_wan ?? null),
         symbol: 'circle',
         symbolSize: 4,
         showSymbol: true,
+        connectNulls: false,
         lineStyle: { width: 2.6, color: EMPLOYMENT_COLORS.graduates },
         itemStyle: { color: EMPLOYMENT_COLORS.graduates },
         areaStyle: {
@@ -129,10 +153,68 @@ export function buildGraduatesOption(rows = []) {
           silent: true,
           symbol: 'none',
           lineStyle: { color: '#cbd5e1', type: 'dashed' },
-          label: { color: '#94a3b8', fontSize: 10, formatter: `2000 年 ${wan(first.graduates_wan)} 万` },
+          label: { color: '#94a3b8', fontSize: 10, formatter: `${first.year} 年 ${wan(first.graduates_wan)} 万` },
           data: [{ yAxis: first.graduates_wan }],
         },
       },
+      ...(fc.length
+        ? [
+            {
+              name: '毕业生人数（预测）',
+              type: 'line',
+              // 用最后一个实测点作虚线起点，保证实线→虚线视觉衔接
+              data: years.map(y => {
+                const year = Number(y)
+                if (year === last.year) return last.graduates_wan
+                if (year < fcStart) return null
+                return forecastByYear.get(year)?.graduates_wan ?? null
+              }),
+              symbol: 'circle',
+              symbolSize: 4,
+              showSymbol: true,
+              connectNulls: false,
+              lineStyle: { width: 2.6, color: EMPLOYMENT_COLORS.forecast, type: 'dashed' },
+              itemStyle: { color: EMPLOYMENT_COLORS.forecast },
+              markArea: {
+                silent: true,
+                itemStyle: { color: 'rgba(245,158,11,0.06)' },
+                label: {
+                  show: true,
+                  position: 'insideTop',
+                  color: '#b45309',
+                  fontSize: 10,
+                  formatter: `预测区 ${fcStart}–${fcEnd}（系数冻结在 ${last.year} 年）`,
+                },
+                data: [[{ xAxis: String(fcStart) }, { xAxis: String(fcEnd) }]],
+              },
+              markLine: {
+                silent: true,
+                symbol: 'none',
+                lineStyle: { color: '#fcd34d', type: 'dashed', width: 1.4 },
+                label: { color: '#b45309', fontSize: 10, formatter: `${fcStart} 起预测`, position: 'insideEndTop' },
+                data: [{ xAxis: String(fcStart) }],
+              },
+              ...(peak
+                ? {
+                    markPoint: {
+                      symbol: 'circle',
+                      symbolSize: 7,
+                      label: {
+                        show: true,
+                        color: '#92400e',
+                        fontSize: 10,
+                        backgroundColor: 'rgba(255,251,235,0.95)',
+                        padding: [1, 4],
+                        borderRadius: 3,
+                        formatter: () => `${peak.year} 峰值 ${wan(peak.graduates_wan)} 万`,
+                      },
+                      data: [{ coord: [String(peak.year), peak.graduates_wan], label: { position: 'top', distance: 8 } }],
+                    },
+                  }
+                : {}),
+            },
+          ]
+        : []),
     ],
   }
 }

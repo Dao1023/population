@@ -112,6 +112,7 @@ const meta = {
   cutoff: {
     graduates: '2025 年',
     gross_enrollment_rate: '2025 年',
+    graduates_forecast: '2026–2045 年（情景推演，系数冻结在 2025 年）',
     employment_industry: '2024 年',
     unemployment: '2025 年',
   },
@@ -157,9 +158,12 @@ const meta = {
     '未采用 16–24 岁城镇青年失业率：2023 年 6–11 月暂停发布，2023 年 12 月起改为「不含在校生」口径，跨年不连续。',
     '高等教育毛入学率 2000–2024 来自《中国统计年鉴 2025》表 21-13；2025 来自《2025 年全国教育事业发展统计公报》。',
     '2021–2023 年普通、职业本专科毕业生数在教育部公报原文未单独给出，取自《中国统计年鉴 2025》表 21-8（与其余年份口径一致）。',
+    '2026–2045 年毕业生预测见 employment_graduates_forecast.csv：按入学队列 18 岁人口 × 2025 年实测反推的毕业生产出系数推演，非官方预测，详见对应 source.md。',
   ],
   files: {
     'employment_graduates.csv': 'year,graduates_wan,undergrad_graduates_wan,postgraduate_graduates_wan,gross_enrollment_rate_pct',
+    'employment_graduates_forecast.csv':
+      'year,graduates_wan,undergrad_graduates_wan,postgraduate_graduates_wan,graduates_low_wan,graduates_high_wan,undergrad_cohort_year,undergrad_cohort18_wan,postgrad_cohort_year,postgrad_cohort18_wan,undergrad_coefficient_pct,postgrad_coefficient_pct',
     'employment_industry.csv':
       'year,employment_wan,primary_wan,secondary_wan,tertiary_wan,primary_pct,secondary_pct,tertiary_pct',
     'employment_unemployment.csv': 'year,unemployment_annual_avg_pct,unemployment_dec_pct',

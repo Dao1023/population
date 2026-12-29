@@ -39,6 +39,10 @@ function near(actual, expected, tol) {
   return Number.isFinite(actual) && Math.abs(actual - expected) <= tol
 }
 
+function inRange(v, lo, hi) {
+  return Number.isFinite(v) && v >= lo && v <= hi
+}
+
 const quarterly = load('marriage_quarterly.json')
 const annual = load('marriage_annual.json')
 const provinces = load('marriage_provinces.json')
@@ -161,7 +165,6 @@ if (rateSeries) {
   const RATE_IDS = ['crude', 'age20_39', 'age15_49', 'general']
   const byYear = y => rows.find(r => r.year === y)
   const rateOf = (y, id) => byYear(y)?.rates?.[id]
-  const inRange = (v, lo, hi) => Number.isFinite(v) && v >= lo && v <= hi
 
   check('行数 = 27', rows.length === 27, `实际 ${rows.length}`)
   const years = rows.map(r => r.year)
@@ -297,6 +300,99 @@ if (graduates) {
   check(
     '毛入学率逐年不下降',
     graduates.every((r, i) => i === 0 || r.gross_enrollment_rate_pct >= graduates[i - 1].gross_enrollment_rate_pct),
+  )
+}
+
+console.log('\n[就业预测] employment_graduates_forecast.json')
+const forecast = load('employment_graduates_forecast.json')
+if (forecast && graduates.length) {
+  const years = forecast.map(r => r.year)
+  const get = y => forecast.find(r => r.year === y)
+  const positiveFields = [
+    'graduates_wan',
+    'undergrad_graduates_wan',
+    'postgraduate_graduates_wan',
+    'graduates_low_wan',
+    'graduates_high_wan',
+    'undergrad_cohort18_wan',
+    'postgrad_cohort18_wan',
+    'undergrad_coefficient_pct',
+    'postgrad_coefficient_pct',
+  ]
+  check('行数 = 20', forecast.length === 20, `实际 ${forecast.length}`)
+  check(
+    '预测年份 2026–2045 连续',
+    years.length === 20 && years.every((y, i) => y === 2026 + i),
+    `${years[0]}–${years[years.length - 1]}`,
+  )
+  check(
+    '与实测衔接：2025 最后一个实测、2026 起预测，无重叠',
+    graduates[graduates.length - 1].year === 2025 &&
+      years[0] === 2026 &&
+      !years.some(y => graduates.some(g => g.year === y)),
+    `实测末 ${graduates[graduates.length - 1].year} / 预测首 ${years[0]}`,
+  )
+  check(
+    '预测所有数值均为正且有限',
+    forecast.every(r => positiveFields.every(k => Number.isFinite(r[k]) && r[k] > 0)),
+  )
+  const sumBad = forecast.filter(
+    r => !near(r.graduates_wan, r.undergrad_graduates_wan + r.postgraduate_graduates_wan, 0.02),
+  )
+  check('总毕业生 = 本专科 + 研究生（误差 ≤ 0.02）', sumBad.length === 0, `异常 ${sumBad.length} 条`)
+  check(
+    '低情景 < 基线 < 高情景（系数 ±5%）',
+    forecast.every(
+      r =>
+        near(r.graduates_low_wan, r.graduates_wan * 0.95, 0.02) &&
+        near(r.graduates_high_wan, r.graduates_wan * 1.05, 0.02),
+    ),
+  )
+  check(
+    '队列中心年份 = t−4（本专科）/ t−6（研究生）',
+    forecast.every(r => r.undergrad_cohort_year === r.year - 4 && r.postgrad_cohort_year === r.year - 6),
+  )
+  // 2025 实测反推系数（avg18 为相邻 3 年 18 岁人口均值）
+  const projLines = readFileSync(join(rootDir, 'data', 'full_population_projection.csv'), 'utf-8')
+    .replace(/^\uFEFF/, '')
+    .replace(/\r\n?/g, '\n')
+    .trim()
+    .split('\n')
+  const projYears = projLines[0].split(',').slice(1).map(Number)
+  const age18 = projLines.slice(1).map(l => l.split(',')).find(c => Number(c[0]) === 18)
+  const pop18 = y => Number(age18[1 + projYears.indexOf(y)]) / 10000
+  const avg18 = c => (pop18(c - 1) + pop18(c) + pop18(c + 1)) / 3
+  const g2025 = graduates.find(r => r.year === 2025)
+  const expectedKu = (g2025.undergrad_graduates_wan / avg18(2021)) * 100
+  const expectedKp = (g2025.postgraduate_graduates_wan / avg18(2019)) * 100
+  check(
+    '产出系数 = 2025 实测 ÷ 对应队列人口（冻结系数）',
+    forecast.every(
+      r => near(r.undergrad_coefficient_pct, expectedKu, 0.02) && near(r.postgrad_coefficient_pct, expectedKp, 0.02),
+    ),
+    `k_u=${expectedKu.toFixed(2)}%, k_p=${expectedKp.toFixed(2)}%`,
+  )
+  const continuity = get(2026).graduates_wan / g2025.graduates_wan
+  check('2026 相对 2025 实测无断崖（0.9–1.2 倍）', continuity >= 0.9 && continuity <= 1.2, `${continuity.toFixed(3)} 倍`)
+  for (const [y, lo, hi] of [
+    [2026, 1150, 1400],
+    [2030, 1300, 1600],
+    [2035, 1400, 1700],
+    [2040, 1150, 1500],
+  ]) {
+    const v = get(y)?.graduates_wan
+    check(`${y} 预测毕业生 ∈ [${lo}, ${hi}] 万`, inRange(v, lo, hi), `${v?.toFixed(2)} 万`)
+  }
+  const peak = forecast.reduce((best, r) => (r.graduates_wan > best.graduates_wan ? r : best), forecast[0])
+  check(
+    '峰值在 2035 年且 ∈ [1450, 1650] 万',
+    peak.year === 2035 && inRange(peak.graduates_wan, 1450, 1650),
+    `${peak.year} 年 ${peak.graduates_wan.toFixed(2)} 万`,
+  )
+  check(
+    '峰值后回落：2036 起转降、2045 低于峰值 30% 以上',
+    get(2036).graduates_wan < peak.graduates_wan && get(2045).graduates_wan < peak.graduates_wan * 0.7,
+    `2045 ${get(2045).graduates_wan.toFixed(2)} 万`,
   )
 }
 
