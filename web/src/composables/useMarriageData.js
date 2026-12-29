@@ -92,10 +92,10 @@ const kpis = computed(() => {
     },
     {
       key: 'divorces-latest',
-      label: `${y.year} 年离婚登记`,
+      label: `${y.year} 年离婚`,
       value: y.divorces_wan == null ? '—' : y.divorces_wan.toFixed(1),
       unit: '万对',
-      note: '初步数，口径待确认',
+      note: '依法办理离婚手续，含法院判决、调解',
       tone: 'warning',
     },
     {
@@ -103,7 +103,7 @@ const kpis = computed(() => {
       label: `${y.year} 年离结比`,
       value: y.divorce_marriage_ratio == null ? '—' : y.divorce_marriage_ratio.toFixed(3),
       unit: '',
-      note: `离婚对数 ÷ 结婚对数（${prev.year} 年 ${prev.divorce_marriage_ratio?.toFixed(3) ?? '—'}）`,
+      note: `离婚对数 ÷ 结婚登记对数（${prev.year} 年 ${prev.divorce_marriage_ratio?.toFixed(3) ?? '—'}）`,
       tone: 'danger',
     },
   ]

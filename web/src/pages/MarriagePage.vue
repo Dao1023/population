@@ -52,12 +52,12 @@ const TONE_CLASS = {
 }
 
 const sourceText = computed(
-  () => meta.value?.source || '民政部婚姻登记统计（用户提供 Excel）',
+  () => meta.value?.source || '民政部《民政事业发展统计公报》及季度民政统计数据',
 )
 const asOfText = computed(() => {
   const c = meta.value?.cutoff
-  if (!c) return '年度截至 2025 年（2025 年离婚为初步数）；季度截至 2026-09-30；省份为 2024 年'
-  return `年度截至 ${c.annual}（2025 年离婚为初步数）；季度截至 ${c.quarterly}；省份为 2024 年`
+  if (!c) return '年度截至 2025 年（离婚为依法办理离婚手续口径）；季度截至 2026-09-30；省份为 2024 年'
+  return `年度截至 ${c.annual}（离婚为依法办理离婚手续口径）；季度截至 ${c.quarterly}；省份为 2024 年`
 })
 
 onMounted(() => {
@@ -75,8 +75,8 @@ function retry() {
     <header class="pb-5 pt-9">
       <p class="kick"><i class="block h-1 w-1 rounded-full bg-[#2563eb]"></i>结婚趋势</p>
       <h1 class="mt-4 text-3xl font-bold tracking-tight text-[#0f172a]">结婚趋势</h1>
-      <p class="mt-2 text-sm text-[#64748b]">2000–2025，从 1346.9 万对到 610.6 万对</p>
-      <p class="mt-1 text-[11.5px] text-[#94a3b8]">1346.9 万对为 2013 年峰值，610.6 万对为 2024 年最低值</p>
+      <p class="mt-2 text-sm text-[#64748b]">2000–2025，从 1346.9 万对的峰值到 610.6 万对的谷底</p>
+      <p class="mt-1 text-[11.5px] text-[#94a3b8]">1346.9 万对为 2013 年峰值，610.6 万对为 2024 年谷底；2025 年回升至 676.5 万对（+10.8%）</p>
     </header>
 
     <!-- 加载态：骨架屏，不白屏 -->
@@ -116,12 +116,12 @@ function retry() {
       <!-- 年度双柱 -->
       <section class="panel p-4 sm:p-5">
         <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <h2 class="text-base font-semibold text-[#0f172a]">年度结婚与离婚登记</h2>
+          <h2 class="text-base font-semibold text-[#0f172a]">年度结婚登记与离婚</h2>
           <span class="text-[11px] text-[#94a3b8]">2000–2026 · 单位：万对</span>
         </div>
         <AnnualMarriageChart :data="annualWithEstimate" :height="340" class="mt-2" />
         <p class="mt-1 text-[11.5px] leading-relaxed text-[#64748b]">
-          离婚分年数据自 2010 年起公布；2025 年离婚为<b>初步数</b>，以空心点表示，不宜据此判断婚姻稳定性回升。2026 年（浅色点）为前三季实测 + Q4 反推，非最终数；2026 年离婚数尚未公布。
+          离婚分年数据自 2010 年起公布，为「依法办理离婚手续」口径（含民政部门登记离婚与法院判决、调解离婚）。2025 年离婚 393.7 万对，其中民政部门登记离婚 274.4 万对、法院判决调解 119.4 万对；季度统计里的「离婚登记」仅指民政部门协议离婚（2025 年 274.3 万对），口径较窄，不与年度数直接比较。2026 年（浅色点）为前三季实测 + Q4 反推，非最终数；2026 年离婚数尚未公布。
         </p>
       </section>
 
@@ -167,7 +167,7 @@ function retry() {
         </div>
         <DivorceRatioChart :data="annual" :height="300" class="mt-2" />
         <p class="mt-1 text-[11.5px] leading-relaxed text-[#64748b]">
-          离结比 = 离婚登记对数 ÷ 结婚登记对数。2024 年升至 0.575 的峰值，2025 年回落至 0.375（离婚为初步数）。
+          离结比 = 依法办理离婚手续对数 ÷ 结婚登记对数。2024 年 0.575，2025 年升至 0.582，为有分年数据（2010 年）以来最高；离婚数含法院判决、调解离婚，不能据此判断婚姻稳定性回升。
         </p>
       </section>
 
@@ -205,7 +205,7 @@ function retry() {
 
       <SourceNote
         :source="sourceText"
-        caliber="结婚 / 离婚为登记对数（万对）；离结比 = 离婚对数 ÷ 结婚登记对数；初婚 / 再婚为人数，占比 = 人数 ÷ (2 × 结婚登记对数)"
+        caliber="结婚登记为对数（万对）；年度离婚为「依法办理离婚手续」对数（含法院判决、调解离婚），季度「离婚登记」仅为民政部门协议离婚；离结比 = 离婚对数 ÷ 结婚登记对数；初婚 / 再婚为人数，占比 = 人数 ÷ (2 × 结婚登记对数)"
         :asof="asOfText"
       />
     </div>

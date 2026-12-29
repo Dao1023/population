@@ -11,7 +11,6 @@ export const MARRIAGE_COLORS = {
   // 反推年份（2026）用浅一档的蓝，实心、实线，与实测年份区分
   marriageEstimate: '#60a5fa',
   divorce: '#f59e0b',
-  divorcePrelim: '#fde68a',
   ratio: '#ef4444',
   province: '#3b82f6',
   axis: '#94a3b8',
@@ -66,21 +65,11 @@ export function buildAnnualOption(annual = []) {
     }
   })
 
-  // 离婚分年数据自 2010 年起公布：之前保持 null，让折线自然断开，绝不补 0
+  // 离婚分年数据自 2010 年起公布：之前保持 null，让折线自然断开，绝不补 0。
+  // 各年均为《民政事业发展统计公报》「依法办理离婚手续」口径（含法院判决、调解离婚），
+  // 2025 年 393.7 万对即该口径终值，不再标「初步数」。
   const lastDivorceYear = rows.filter(r => r.divorces_wan != null).at(-1)?.year
-  const divorces = rows.map(r => {
-    if (r.divorces_wan == null) return null
-    if (r.year === lastDivorceYear) {
-      // 2025 离婚为初步数：空心符号与正式数区分
-      return {
-        value: r.divorces_wan,
-        symbol: 'circle',
-        symbolSize: 8,
-        itemStyle: { color: '#ffffff', borderColor: MARRIAGE_COLORS.divorce, borderWidth: 2 },
-      }
-    }
-    return r.divorces_wan
-  })
+  const divorces = rows.map(r => r.divorces_wan)
 
   // 峰值/谷底只从实测年份里找：反推年份不参与「历史极值」标注
   const actual = rows.filter(r => r.estimated !== true)
@@ -110,12 +99,11 @@ export function buildAnnualOption(annual = []) {
         let html = `<div style="font-weight:600;margin-bottom:4px">${year} 年</div>`
         html += `结婚登记 <b>${wan(row.marriages_wan)}</b> 万对${row.estimated ? '（推算）' : ''}<br/>`
         if (row.divorces_wan != null) {
-          const tag = year === lastDivorceYear ? '（初步数）' : ''
-          html += `离婚登记 <b>${wan(row.divorces_wan)}</b> 万对${tag}`
+          html += `离婚 <b>${wan(row.divorces_wan)}</b> 万对（依法办理离婚手续）`
         } else if (lastDivorceYear != null && year > lastDivorceYear) {
-          html += '离婚登记 <span style="color:#94a3b8">尚未公布</span>'
+          html += '离婚 <span style="color:#94a3b8">尚未公布</span>'
         } else {
-          html += '离婚登记 <span style="color:#94a3b8">无分年数据</span>'
+          html += '离婚 <span style="color:#94a3b8">无分年数据</span>'
         }
         if (row.estimated) {
           html += `<div style="margin-top:4px;color:#94a3b8;font-size:11px">2026 为前三季实测 + Q4 反推，非最终数</div>`
@@ -192,7 +180,7 @@ export function buildAnnualOption(annual = []) {
         },
       },
       {
-        name: '离婚登记',
+        name: '离婚（依法办理手续）',
         type: 'line',
         data: divorces,
         symbol: 'circle',
@@ -260,8 +248,9 @@ export function buildQuarterlyOption(quarterly = [], { metric = 'diff' } = {}) {
   const barUnit = byPct ? '%' : '万对'
   const sign = v => (v >= 0 ? '+' : '')
 
-  // 标 2025Q2 而不是全局最高点：全局最高在 2017Q1（序列起点），
-  // 标它等于标"数据从哪儿开始"，对读者没信息量。
+  // 标 2025Q2：5·10 婚姻登记全国通办从该季度生效，作为政策节点标注。
+  // 它既不是全局最高（2017Q1 是序列起点），也不是 2025 年内最高（2025Q1 为 181.0），
+  // 只是事件锚点，标签照实写数值。
   const pulseIdx = rows.findIndex(r => r.year === 2025 && r.quarter === 2)
   const pulse = pulseIdx >= 0 ? { i: pulseIdx, value: rows[pulseIdx].marriages_wan } : null
 
@@ -374,7 +363,7 @@ export function buildQuarterlyOption(quarterly = [], { metric = 'diff' } = {}) {
                 backgroundColor: 'rgba(255,255,255,0.86)',
                 padding: [2, 4],
                 borderRadius: 4,
-                formatter: () => `2025Q2 脉冲 ${wan(pulse.value)}`,
+                formatter: () => `2025Q2 ${wan(pulse.value)}（通办首季）`,
               },
               data: [{ coord: [pulse.i, pulse.value] }],
             }

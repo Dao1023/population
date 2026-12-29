@@ -85,7 +85,7 @@ export function buildRateCompareOption(rows = [], selectedIds = DEFAULT_RATE_IDS
   const years = data.map(r => String(r.year))
   const steepestId = pickSteepest(data, walls)
 
-  // 标注点：2013 是结婚对数峰值年，2024 是最近的完整年；
+  // 标注点：2013 是结婚对数峰值年，2024 是结婚对数谷底年（2025 已回升至 676.5 万对）；
   // 只标最陡线上还存在的年份，值缺失就跳过（不允许凭坐标硬造点）。
   const MARK_YEARS = [2013, 2024]
 
@@ -110,7 +110,7 @@ export function buildRateCompareOption(rows = [], selectedIds = DEFAULT_RATE_IDS
       data: values,
     }
 
-    // 标注点：2013 是结婚对数峰值年，2024 是最近的完整年；
+    // 标注点：2013 是结婚对数峰值年，2024 是结婚对数谷底年；
     // 值缺失就跳过（不允许凭坐标硬造点）。
     if (id === steepestId) {
       const points = MARK_YEARS.map(year => {

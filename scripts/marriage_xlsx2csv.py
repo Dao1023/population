@@ -30,6 +30,45 @@ PROVINCE_YEAR = 2024
 EXPECTED_PROVINCE_MARRIAGES = 610.55  # 用于自检
 EXPECTED_PROVINCE_DIVORCES = 351.30
 
+# 地雷 4：源 Excel 的 2025 年数值（年度 731 / 274.3；季度 170 / 205 / 195 / 161）与民政部官方发布不符。
+#   《2025 年民政事业发展统计公报》（2026-09-30）：
+#     全年依法办理结婚登记 676.5 万对，比上年增长 10.8%；结婚率 4.8‰；
+#     依法办理离婚手续 393.7 万对 = 民政部门登记离婚 274.4 + 法院判决、调解离婚 119.4；离婚率 2.8‰。
+#   民政部 2025 年 1–4 季度民政统计数据（累计数）：
+#     结婚登记 181.0 / 353.9 / 515.2 / 676.3 → 单季差分 181.0 / 172.9 / 161.3 / 161.1（合计 676.3）。
+#   源表 274.3 是季度统计的「离婚登记」（仅民政部门协议离婚），不能与 2010–2024
+#   「依法办理离婚手续」年度口径混用；731 在民政部年度/季度发布中均无对应，按错误抓取处理。
+#   原始 Excel 不改动，解析后在此强制校正，见 data/marriage_annual.source.md 与
+#   data/marriage_quarterly.source.md。
+OFFICIAL_2025_ANNUAL = {"marriages": 676.5, "divorces": 393.7}
+OFFICIAL_2025_QUARTERLY = {1: 181.0, 2: 172.9, 3: 161.3, 4: 161.1}
+
+
+def apply_official_2025(annual: list[list], quarterly: list[list]) -> None:
+    """用民政部官方发布值覆盖源 Excel 的 2025 年行（就地修改）。"""
+    annual_hit = [row for row in annual if row[0] == 2025]
+    if not annual_hit:
+        raise ValueError("年度块缺少 2025 年，无法应用官方校正值")
+    for row in annual_hit:
+        src_m, src_d = row[1], row[2]
+        row[1] = OFFICIAL_2025_ANNUAL["marriages"]
+        row[2] = OFFICIAL_2025_ANNUAL["divorces"]
+        row[3] = row[2] / row[1]
+        print(
+            f"  ! 2025 年度按民政部公报校正：结婚 {src_m} -> {row[1]}，"
+            f"离婚 {src_d} -> {row[2]}，离结比 -> {row[3]:.6f}"
+        )
+
+    quarter_hit = {row[1] for row in quarterly if row[0] == 2025}
+    if quarter_hit != set(OFFICIAL_2025_QUARTERLY):
+        raise ValueError(f"季度块 2025 年缺季：{sorted(quarter_hit)}")
+    for row in quarterly:
+        if row[0] == 2025 and row[1] in OFFICIAL_2025_QUARTERLY:
+            src = row[2]
+            row[2] = OFFICIAL_2025_QUARTERLY[row[1]]
+            if abs(src - row[2]) > 1e-9:
+                print(f"  ! 2025Q{row[1]} 按民政部季度统计差分校正：{src} -> {row[2]}")
+
 
 def norm(value) -> str:
     """把单元格值规整成去空白字符串，None -> ''。"""
@@ -277,6 +316,8 @@ def main() -> None:
     print(f"读取 {SRC.relative_to(ROOT)}，sheets={wb.sheetnames}")
     ws1 = wb[wb.sheetnames[0]]
     quarterly, annual = parse_sheet1(ws1)
+    # 地雷 4：源表 2025 年值与官方不符，先按民政部公报 / 季度统计校正再排序输出
+    apply_official_2025(annual, quarterly)
     quarterly.sort(key=lambda r: (r[0], r[1]))
     annual.sort(key=lambda r: r[0])
 
@@ -307,7 +348,7 @@ def main() -> None:
 
     meta = {
         "title": "中国结婚与离婚登记数据",
-        "source": "国家民政部婚姻登记统计（用户提供 Excel：结婚率.xlsx）",
+        "source": "民政部《民政事业发展统计公报》（2025 年数为《2025 年民政事业发展统计公报》，2026-09-30 发布）、民政部季度民政统计数据；原始汇总表：data/source/marriage_rates.xlsx",
         "source_file": "data/source/marriage_rates.xlsx",
         "generated_by": "scripts/marriage_xlsx2csv.py",
         "generated_at": dt.datetime.now().strftime("%Y-%m-%d"),
@@ -326,8 +367,8 @@ def main() -> None:
         },
         "definitions": {
             "marriages_wan": "结婚登记对数，单位万对",
-            "divorces_wan": "离婚登记对数，单位万对；2010 年起有分年数据",
-            "divorce_marriage_ratio": "离婚登记对数 ÷ 结婚登记对数，不是除以人数",
+            "divorces_wan": "离婚对数，单位万对；2010–2024 为《民政事业发展统计公报》「依法办理离婚手续」（民政部门登记离婚 + 法院判决、调解离婚）；2025 年为 393.7（民政部门登记离婚 274.4 + 法院判决、调解离婚 119.4，分项相加 393.8 与合计 393.7 的 0.1 为原表四舍五入）。季度统计中的「离婚登记」仅指民政部门协议离婚，口径较窄，不与年度数混用。",
+            "divorce_marriage_ratio": "离婚对数 ÷ 结婚登记对数，不是除以人数",
             "first_marriage_wan": "初婚人数（万人）。初婚占比 = 初婚人数 ÷ (2 × 结婚登记对数)",
             "remarriage_wan": "再婚人数（万人）。再婚占比 = 再婚人数 ÷ (2 × 结婚登记对数)",
             "divorce_rate_permille": "离婚率，千分号",
@@ -336,7 +377,9 @@ def main() -> None:
             "省表标题写「2025 年」，但 31 省汇总结婚 610.55 万对、离婚 351.30 万对，与 2024 年全国数一致，故省份 year 一律记为 2024。",
             "离结比存在三种算法（÷结婚人数、÷结婚对数、÷初婚人数）；本数据只采用「离婚对数 ÷ 结婚登记对数」。",
             "初婚 / 再婚为人数，需除以 2 × 结婚对数才得到占比。",
-            "2025 年离婚 274.3 万对为初步数，不宜解读为婚姻稳定性回升。",
+            "2025 年结婚登记 676.5 万对（同比 +10.8%）、依法办理离婚手续 393.7 万对（民政部门登记离婚 274.4 + 法院判决、调解离婚 119.4），取自《2025 年民政事业发展统计公报》（2026-09-30）。源 Excel 中的 2025 值（结婚 731、离婚 274.3）与官方发布不符：274.3 只是民政部门协议离婚数（季度口径），731 在民政部年度/季度发布中均无对应，已按公报校正（见 scripts/marriage_xlsx2csv.py 与 data/marriage_annual.source.md）。",
+            "2025 年离结比 0.582（393.7 ÷ 676.5）为有分年数据以来最高，不能解读为婚姻稳定性回升。",
+            "2025 年季度值由民政部季度民政统计数据累计数差分：Q1 181.0（累计 181.0）、Q2 172.9（累计 353.9）、Q3 161.3（累计 515.2）、Q4 161.1（累计 676.3）。季度合计 676.3 与公报年度终值 676.5 相差 0.2 万对，属发布时点/四舍五入微差；季度序列用季度口径，年度序列用公报口径。",
             "季度序列 2017Q1–2026Q3，2026Q4 尚未公布。",
         ],
         "files": {

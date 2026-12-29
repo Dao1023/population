@@ -65,7 +65,7 @@ if (quarterly) {
     quarterly.every(r => Number.isFinite(r.marriages_wan) && r.marriages_wan > 0),
   )
   const y2025 = quarterly.filter(r => r.year === 2025).reduce((s, r) => s + r.marriages_wan, 0)
-  check('2025 四季度合计 = 731.0', near(y2025, 731.0, 0.1), y2025.toFixed(2))
+  check('2025 四季度合计 = 676.3（民政部季度统计）', near(y2025, 676.3, 0.1), y2025.toFixed(2))
 }
 
 console.log('\n[年度] marriage_annual.json')
@@ -76,8 +76,10 @@ if (annual) {
   const get = y => annual.find(r => r.year === y)
   check('2013 = 1346.9', near(get(2013)?.marriages_wan, 1346.9, 0.01), String(get(2013)?.marriages_wan))
   check('2024 = 610.6（历史最低）', near(get(2024)?.marriages_wan, 610.6, 0.01), String(get(2024)?.marriages_wan))
-  check('2025 = 731.0', near(get(2025)?.marriages_wan, 731.0, 0.01), String(get(2025)?.marriages_wan))
-  check('2025 离婚 = 274.3', near(get(2025)?.divorces_wan, 274.3, 0.01), String(get(2025)?.divorces_wan))
+  check('2025 = 676.5（《2025 年民政事业发展统计公报》）', near(get(2025)?.marriages_wan, 676.5, 0.01), String(get(2025)?.marriages_wan))
+  check('2025 同比 ≈ +10.8%', near((get(2025)?.marriages_wan / get(2024)?.marriages_wan - 1) * 100, 10.8, 0.1), ((get(2025)?.marriages_wan / get(2024)?.marriages_wan - 1) * 100).toFixed(2) + '%')
+  check('2025 离婚 = 393.7（依法办理离婚手续）', near(get(2025)?.divorces_wan, 393.7, 0.01), String(get(2025)?.divorces_wan))
+  check('2025 离结比 ≈ 0.582', near(get(2025)?.divorce_marriage_ratio, 0.582, 0.001), String(get(2025)?.divorce_marriage_ratio))
   check(
     '2010 前无离婚数（按设计留空）',
     annual.filter(r => r.year < 2010).every(r => r.divorces_wan === null),
@@ -155,7 +157,10 @@ console.log('\n[元数据] marriage_meta.json')
 if (meta) {
   check('含数据截止时点', Boolean(meta.cutoff?.quarterly && meta.cutoff?.annual))
   check('含来源', Boolean(meta.source))
-  check('注明 2025 离婚为初步数', JSON.stringify(meta).includes('初步数'))
+  check(
+    '注明 2025 年公报口径（676.5 / 393.7 = 民政 274.4 + 法院 119.4）',
+    ['676.5', '393.7', '274.4', '119.4'].every(s => JSON.stringify(meta).includes(s)),
+  )
 }
 
 console.log('\n[结婚率] marriage_rate_series.json')
@@ -191,6 +196,8 @@ if (rateSeries) {
 
   check('crude 2013 ∈ [9.5, 10.5]‰', inRange(rateOf(2013, 'crude'), 9.5, 10.5), `${rateOf(2013, 'crude')}‰`)
   check('crude 2024 ∈ [4.2, 4.5]‰', inRange(rateOf(2024, 'crude'), 4.2, 4.5), `${rateOf(2024, 'crude')}‰`)
+  check('crude 2025 ≈ 4.82‰（分母为年末人口；公报 4.8‰ 按平均人口）', near(rateOf(2025, 'crude'), 4.82, 0.02), `${rateOf(2025, 'crude')}‰`)
+  check('2025 结婚对数 = 676.5（与年度表一致）', near(byYear(2025)?.marriages_wan, 676.5, 0.01), `${byYear(2025)?.marriages_wan}`)
   check(
     'age20_39 2013 ∈ [31, 34]‰',
     inRange(rateOf(2013, 'age20_39'), 31, 34),

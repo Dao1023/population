@@ -80,8 +80,10 @@ const quarterlySummary = computed(() => {
 
   const growth = Math.round(y2025 - y2024)
   const pulsePct = pctLabel((y2025 / y2024 - 1) * 100)
+  const q1 = qWan(2025, 1) / qWan(2024, 1) - 1
   const q2 = qWan(2025, 2) / qWan(2024, 2) - 1
   const q3 = qWan(2025, 3) / qWan(2024, 3) - 1
+  const q4 = qWan(2025, 4) / qWan(2024, 4) - 1
 
   const three2026 = sumThreeQuarters(2026)
   const three2025 = sumThreeQuarters(2025)
@@ -92,8 +94,10 @@ const quarterlySummary = computed(() => {
   return {
     growth,
     pulsePct,
+    q1Pct: pctLabel(q1 * 100),
     q2Pct: pctLabel(q2 * 100),
     q3Pct: pctLabel(q3 * 100),
+    q4Pct: pctLabel(q4 * 100),
     three2026: wan1(three2026),
     yoy2026: pctLabel(yoy2026),
     gap2024: Math.abs(gap2024).toFixed(1) + '%',
@@ -252,7 +256,7 @@ const scenarioActual = computed(() => annual.value.filter(r => r.year >= 2012))
       <QuarterPulseChart v-if="!loading" :data="quarterly" :height="300" />
       <div v-else class="h-[300px] animate-pulse rounded-xl bg-[#f1f5f9]"></div>
       <p class="mt-2 text-[11.5px] leading-relaxed text-[#64748b]">
-        2025 年 Q2 同比 {{ quarterlySummary.q2Pct }}、Q3 {{ quarterlySummary.q3Pct }}：政策把登记从 Q1 挪到了 Q2、Q3。
+        2025 年 Q1 同比 {{ quarterlySummary.q1Pct }}，Q2 {{ quarterlySummary.q2Pct }}、Q3 {{ quarterlySummary.q3Pct }}、Q4 {{ quarterlySummary.q4Pct }}：一季度仍在下降，Q2 起连续三个季度同比转正。
         2026 年前三季 {{ quarterlySummary.three2026 }} 万对。
       </p>
     </HomeSection>
