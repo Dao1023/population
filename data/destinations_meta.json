@@ -1,0 +1,59 @@
+{
+  "source": "北京大学教育经济研究所「全国高校毕业生就业状况调查」（《高等教育研究》2025 年第 11 期）；教育部《全国教育事业发展统计公报》与研考报名人数发布；国家公务员局年度考录数据（媒体转引）；教育部留学服务中心 2026 中国留学论坛；麦可思《中国大学生就业报告》（2021–2026 各版就业蓝皮书）；国家统计局《2025 年城镇单位就业人员年平均工资情况》（2026-05-15）",
+  "cutoff": {
+    "destinations_survey": "2025 届（2025 年调查，2026-05-01 刊发）",
+    "destinations_postgrad": "考研报名 2021–2026；硕士招生 2021–2025",
+    "destinations_civil_service": "2023–2026 年度国考",
+    "destinations_study_abroad": "2023–2025 年度（出国留学仅 2025 年官方数）",
+    "destinations_salary": "2021–2025 届毕业半年后",
+    "destinations_wages": "2025 年"
+  },
+  "notes": [
+    "北大 CCGES 是抽样调查（2025 年有效问卷 32247 份，25 个省份 61 所高校），口径为「毕业去向落实率」（含升学、灵活就业），不是官方逐年统计序列；不能把各项比例乘以 1221.75 万（2025 年统计公报毕业生数）当作实测人数。",
+    "原调查「继续深造」未直接给出 23.8%，为「国内升学 21.9% + 出国出境 1.9%」合并；单位就业 38.0% 较 2023 年高 3.2 个百分点、较 2021 年高 5.9 个百分点。",
+    "考研报名人数含往届生、二战考生，不等于应届毕业生子集；硕士招生含推免生、非全日制，不能拿报名 ÷ 招生或报名 ÷ 毕业生数当作「应届考研率 / 上岸率」。",
+    "国考过审人数含往届生、在职人员；「约 2.6 万个计划面向应届高校毕业生」为 2026 年度市（地）级及以下机构招录安排（占总计划 68% 以上）；过审/招录 ≠ 应届生考公率。",
+    "麦可思「毕业半年后月收入」是毕业半年后月均现金收入（抽样跟踪评价），2025 届本科 6435 元、高职 4882 元；较 2021 届实际涨幅 7.7% / 5.8% 为麦可思剔除价格因素口径，名义涨幅为 +10.3% / +8.4%。与统计局「城镇单位年平均工资」口径不同，不可相减算「教育溢价」。",
+    "国家统计局工资为城镇非私营/私营单位就业人员年平均工资（全年劳动报酬，含奖金、津补贴及个人缴纳的社保公积金），统计范围为城镇 5 人及以上法人单位，不含个体工商户和自由职业者；2025 年非私营 129441 元（名义 +4.3%、实际 +4.2%），私营 71590 元（名义 +3.0%、实际 +2.9%）。"
+  ],
+  "files": {
+    "destinations_survey.csv": [
+      "year",
+      "sample_size",
+      "implementation_rate_pct",
+      "unit_employment_pct",
+      "domestic_study_pct",
+      "abroad_study_pct",
+      "further_study_pct",
+      "flexible_employment_pct",
+      "unplaced_pct"
+    ],
+    "destinations_postgrad.csv": [
+      "year",
+      "exam_registrants_wan",
+      "master_admissions_wan"
+    ],
+    "destinations_civil_service.csv": [
+      "exam_year",
+      "plan_wan",
+      "qualified_wan",
+      "actual_examinees_wan",
+      "fresh_grad_plan_wan"
+    ],
+    "destinations_study_abroad.csv": [
+      "year",
+      "students_abroad_wan",
+      "returned_wan"
+    ],
+    "destinations_salary.csv": [
+      "cohort_year",
+      "undergraduate_monthly_yuan",
+      "vocational_monthly_yuan"
+    ],
+    "destinations_wages.csv": [
+      "industry",
+      "non_private_yuan",
+      "private_yuan"
+    ]
+  }
+}

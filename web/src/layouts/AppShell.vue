@@ -9,17 +9,19 @@ import { RouterLink, RouterView } from 'vue-router'
       <div class="mx-auto flex h-[60px] w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <RouterLink
           to="/"
-          class="flex items-center gap-2 whitespace-nowrap text-[14.5px] font-bold tracking-wide text-[#0f172a] sm:text-base"
+          class="flex flex-none items-center gap-2 whitespace-nowrap text-[14.5px] font-bold tracking-wide text-[#0f172a] sm:text-base"
         >
           <span class="flex h-[23px] w-[23px] flex-none items-center justify-center rounded-[7px] bg-gradient-to-br from-[#3b82f6] to-[#1d4ed8] text-[12px] font-bold text-white shadow-[0_2px_6px_rgba(37,99,235,0.32)]">人</span>
-          <span>人口与婚姻</span>
+          <span class="hidden sm:inline">人口与婚姻</span>
         </RouterLink>
 
-        <nav class="flex items-center gap-0.5">
+        <nav class="nav-scroll flex min-w-0 items-center gap-0.5 overflow-x-auto">
           <RouterLink to="/" class="nav-link" exact-active-class="nav-active">首页</RouterLink>
           <RouterLink to="/population" class="nav-link" active-class="nav-active">人口结构</RouterLink>
           <RouterLink to="/marriage" class="nav-link" active-class="nav-active">结婚趋势</RouterLink>
           <RouterLink to="/employment" class="nav-link" active-class="nav-active">就业</RouterLink>
+          <RouterLink to="/destinations" class="nav-link" active-class="nav-active">去向</RouterLink>
+          <RouterLink to="/cohort" class="nav-link" active-class="nav-active">队列</RouterLink>
         </nav>
       </div>
     </header>
@@ -55,9 +57,15 @@ import { RouterLink, RouterView } from 'vue-router'
   color: #2563eb;
   font-weight: 600;
 }
+.nav-scroll {
+  scrollbar-width: none;
+}
+.nav-scroll::-webkit-scrollbar {
+  display: none;
+}
 @media (max-width: 640px) {
   .nav-link {
-    padding: 5px 7px;
+    padding: 5px 6px;
     font-size: 12px;
   }
 }

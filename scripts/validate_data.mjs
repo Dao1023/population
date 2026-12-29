@@ -626,6 +626,210 @@ if (employmentMeta) {
   )
 }
 
+console.log('\n[去向] destinations_survey.json')
+const destSurvey = load('destinations_survey.json')
+const destPostgrad = load('destinations_postgrad.json')
+const destCivil = load('destinations_civil_service.json')
+const destAbroad = load('destinations_study_abroad.json')
+const destSalary = load('destinations_salary.json')
+const destWages = load('destinations_wages.json')
+const destMeta = load('destinations_meta.json')
+
+if (destSurvey) {
+  check('行数 = 1', destSurvey.length === 1, `实际 ${destSurvey.length}`)
+  const s = destSurvey[0]
+  check('2025 届 · 有效问卷 32247 份', s?.year === 2025 && s?.sample_size === 32247)
+  check(
+    '落实率 70.4 / 单位就业 38.0 / 国内升学 21.9 / 出国出境 1.9 / 灵活就业 8.7 / 未落实 29.6',
+    near(s?.implementation_rate_pct, 70.4, 0.001) &&
+      near(s?.unit_employment_pct, 38.0, 0.001) &&
+      near(s?.domestic_study_pct, 21.9, 0.001) &&
+      near(s?.abroad_study_pct, 1.9, 0.001) &&
+      near(s?.flexible_employment_pct, 8.7, 0.001) &&
+      near(s?.unplaced_pct, 29.6, 0.001),
+  )
+  check('继续深造 23.8 = 国内升学 21.9 + 出国出境 1.9', near(s?.further_study_pct, 23.8, 0.001) && near(s.further_study_pct, s.domestic_study_pct + s.abroad_study_pct, 0.001))
+  check('落实率 + 未落实 = 100', near(s.implementation_rate_pct + s.unplaced_pct, 100, 0.011))
+  check(
+    '四类去向合计 = 100（容差 0.15，原文四舍五入）',
+    near(s.unit_employment_pct + s.further_study_pct + s.flexible_employment_pct + s.unplaced_pct, 100, 0.15),
+    String(s.unit_employment_pct + s.further_study_pct + s.flexible_employment_pct + s.unplaced_pct),
+  )
+}
+
+console.log('\n[去向] destinations_postgrad.json')
+if (destPostgrad) {
+  check('行数 = 6', destPostgrad.length === 6, `实际 ${destPostgrad.length}`)
+  const years = destPostgrad.map(r => r.year)
+  check('年份 2021–2026 连续', years.every((y, i) => y === 2021 + i), `${years[0]}–${years[years.length - 1]}`)
+  const pg = y => destPostgrad.find(r => r.year === y)
+  check('2026 考研报名 = 343 万', pg(2026)?.exam_registrants_wan === 343)
+  check('2023 考研报名峰值 = 474 万', pg(2023)?.exam_registrants_wan === 474)
+  check(
+    '报名人数 2024–2026 三连降（438→388→343，较峰值 −131 万）',
+    pg(2024)?.exam_registrants_wan === 438 &&
+      pg(2025)?.exam_registrants_wan === 388 &&
+      pg(2026)?.exam_registrants_wan - pg(2023)?.exam_registrants_wan === -131,
+  )
+  check('2025 硕士招生 = 123.68 万', near(pg(2025)?.master_admissions_wan, 123.68, 0.001))
+  check('2021 硕士招生 = 105.07 万', near(pg(2021)?.master_admissions_wan, 105.07, 0.001))
+  check('仅 2026 硕士招生未发布（null）', destPostgrad.filter(r => r.master_admissions_wan === null).every(r => r.year === 2026) && destPostgrad.filter(r => r.master_admissions_wan === null).length === 1)
+  check(
+    '硕士招生 2021–2025 逐年上升',
+    destPostgrad
+      .filter(r => r.master_admissions_wan !== null)
+      .every((r, i, arr) => i === 0 || r.master_admissions_wan > arr[i - 1].master_admissions_wan),
+  )
+}
+
+console.log('\n[去向] destinations_civil_service.json')
+if (destCivil) {
+  check('行数 = 4', destCivil.length === 4, `实际 ${destCivil.length}`)
+  const years = destCivil.map(r => r.exam_year)
+  check('年度 2023–2026 连续', years.every((y, i) => y === 2023 + i), `${years[0]}–${years[years.length - 1]}`)
+  const cs = y => destCivil.find(r => r.exam_year === y)
+  check(
+    '2026 年度：招录 3.81 万 / 过审 371.8 万 / 参考 283.1 万 / 应届计划 2.6 万',
+    near(cs(2026)?.plan_wan, 3.81, 0.001) &&
+      near(cs(2026)?.qualified_wan, 371.8, 0.001) &&
+      near(cs(2026)?.actual_examinees_wan, 283.1, 0.001) &&
+      near(cs(2026)?.fresh_grad_plan_wan, 2.6, 0.001),
+  )
+  check(
+    '2025 年度：招录 3.97 万 / 过审 341.6 万 / 参考 258.6 万',
+    near(cs(2025)?.plan_wan, 3.97, 0.001) &&
+      near(cs(2025)?.qualified_wan, 341.6, 0.001) &&
+      near(cs(2025)?.actual_examinees_wan, 258.6, 0.001),
+  )
+  check('过审人数 2023–2026 逐年上升', destCivil.every((r, i) => i === 0 || r.qualified_wan > destCivil[i - 1].qualified_wan))
+  check('2026 过审:计划 ≈ 98:1', near(cs(2026).qualified_wan / cs(2026).plan_wan, 97.6, 0.2), (cs(2026).qualified_wan / cs(2026).plan_wan).toFixed(1))
+  check('2026 参考:计划 ≈ 74:1', near(cs(2026).actual_examinees_wan / cs(2026).plan_wan, 74.3, 0.2), (cs(2026).actual_examinees_wan / cs(2026).plan_wan).toFixed(1))
+  check('2026 应届计划占比 ≈ 68.2%（≥68%）', inRange((cs(2026).fresh_grad_plan_wan / cs(2026).plan_wan) * 100, 68, 68.5), ((cs(2026).fresh_grad_plan_wan / cs(2026).plan_wan) * 100).toFixed(2))
+}
+
+console.log('\n[去向] destinations_study_abroad.json')
+if (destAbroad) {
+  check('行数 = 3', destAbroad.length === 3, `实际 ${destAbroad.length}`)
+  const years = destAbroad.map(r => r.year)
+  check('年份 2023–2025 连续', years.every((y, i) => y === 2023 + i))
+  const ab = y => destAbroad.find(r => r.year === y)
+  check('2025 出国 57.06 万 / 回国 53.56 万', near(ab(2025)?.students_abroad_wan, 57.06, 0.001) && near(ab(2025)?.returned_wan, 53.56, 0.001))
+  check('2024 回国 49.50 万 / 2023 回国 41.56 万', near(ab(2024)?.returned_wan, 49.5, 0.001) && near(ab(2023)?.returned_wan, 41.56, 0.001))
+  check('回国人数逐年上升（+7.94 / +4.06）', ab(2025).returned_wan > ab(2024).returned_wan && ab(2024).returned_wan > ab(2023).returned_wan && near(ab(2024).returned_wan - ab(2023).returned_wan, 7.94, 0.001) && near(ab(2025).returned_wan - ab(2024).returned_wan, 4.06, 0.001))
+  check('2023/2024 出国人数留空（null），不估算', ab(2023)?.students_abroad_wan === null && ab(2024)?.students_abroad_wan === null)
+}
+
+console.log('\n[去向] destinations_salary.json')
+if (destSalary) {
+  check('行数 = 5', destSalary.length === 5, `实际 ${destSalary.length}`)
+  const years = destSalary.map(r => r.cohort_year)
+  check('届别 2021–2025 连续', years.every((y, i) => y === 2021 + i))
+  const sal = y => destSalary.find(r => r.cohort_year === y)
+  check('2025 届本科 6435 / 高职 4882', sal(2025)?.undergraduate_monthly_yuan === 6435 && sal(2025)?.vocational_monthly_yuan === 4882)
+  check('2021 届本科 5833 / 高职 4505', sal(2021)?.undergraduate_monthly_yuan === 5833 && sal(2021)?.vocational_monthly_yuan === 4505)
+  check('2023 届本科 6050（非 5940）/ 高职 4683', sal(2023)?.undergraduate_monthly_yuan === 6050 && sal(2023)?.vocational_monthly_yuan === 4683)
+  check(
+    '本科与高职月收入 2021–2025 均逐年上升',
+    destSalary.every((r, i) => i === 0 || (r.undergraduate_monthly_yuan > destSalary[i - 1].undergraduate_monthly_yuan && r.vocational_monthly_yuan > destSalary[i - 1].vocational_monthly_yuan)),
+  )
+  check('本科始终高于高职（逐届）', destSalary.every(r => r.undergraduate_monthly_yuan > r.vocational_monthly_yuan))
+  check('2025 vs 2021 名义涨幅：本科 ≈ +10.3%、高职 ≈ +8.4%', near((sal(2025).undergraduate_monthly_yuan / sal(2021).undergraduate_monthly_yuan - 1) * 100, 10.3, 0.1) && near((sal(2025).vocational_monthly_yuan / sal(2021).vocational_monthly_yuan - 1) * 100, 8.4, 0.1))
+}
+
+console.log('\n[去向] destinations_wages.json')
+if (destWages) {
+  check('行数 = 20（合计 + 19 个行业门类）', destWages.length === 20, `实际 ${destWages.length}`)
+  const w = name => destWages.find(r => r.industry === name)
+  check('合计：非私营 129441 / 私营 71590', w('合计')?.non_private_yuan === 129441 && w('合计')?.private_yuan === 71590)
+  check('信息传输软件 248752 / 128166', w('信息传输软件和信息技术服务业')?.non_private_yuan === 248752 && w('信息传输软件和信息技术服务业')?.private_yuan === 128166)
+  check('金融 211164 / 140451', w('金融业')?.non_private_yuan === 211164 && w('金融业')?.private_yuan === 140451)
+  check('教育 133539 / 63908', w('教育')?.non_private_yuan === 133539 && w('教育')?.private_yuan === 63908)
+  check('住宿和餐饮 62461 / 55123', w('住宿和餐饮业')?.non_private_yuan === 62461 && w('住宿和餐饮业')?.private_yuan === 55123)
+  check('仅公共管理私营值为空（私营表未列）', destWages.filter(r => r.private_yuan === null).length === 1 && w('公共管理社会保障和社会组织')?.private_yuan === null)
+  check(
+    '非私营所有行业为正，合计介于最低与最高行业均值之间',
+    destWages.every(r => r.non_private_yuan > 0) &&
+      destWages.some(r => r.industry !== '合计' && r.non_private_yuan < w('合计').non_private_yuan) &&
+      destWages.some(r => r.industry !== '合计' && r.non_private_yuan > w('合计').non_private_yuan),
+  )
+  const inds = destWages.filter(r => r.industry !== '合计')
+  check('非私营最高 = 信息传输 248752、最低 = 住宿和餐饮 62461', inds.reduce((m, r) => (r.non_private_yuan > m.non_private_yuan ? r : m), inds[0])?.industry === '信息传输软件和信息技术服务业' && inds.reduce((m, r) => (r.non_private_yuan < m.non_private_yuan ? r : m), inds[0])?.industry === '住宿和餐饮业')
+}
+
+console.log('\n[去向] destinations_meta.json')
+if (destMeta) {
+  check('含来源与 6 份文件 cutoff', Boolean(destMeta.source) && Boolean(destMeta.cutoff?.destinations_survey) && Boolean(destMeta.cutoff?.destinations_postgrad) && Boolean(destMeta.cutoff?.destinations_civil_service) && Boolean(destMeta.cutoff?.destinations_study_abroad) && Boolean(destMeta.cutoff?.destinations_salary) && Boolean(destMeta.cutoff?.destinations_wages))
+  const notes = JSON.stringify(destMeta.notes || [])
+  check('notes 写明抽样调查、非逐年序列、不能乘 1221.75 万', ['抽样调查', '官方逐年统计序列', '1221.75', '不能把'].every(k => notes.includes(k)))
+  check('notes 写明报名/过审含往届生、不能称应届考研率/考公率', ['往届生', '应届考研率', '应届生考公率'].every(k => notes.includes(k)))
+  check('notes 写明麦可思与统计局不可相减算「教育溢价」', ['教育溢价', '7.7', '5.8'].every(k => notes.includes(k)))
+  check('files 登记 6 份 CSV 表头', Object.keys(destMeta.files || {}).length === 6)
+  check('notes 记明 2023 届/2021 届单位就业反推 3.2 / 5.9 个百分点', ['3.2', '5.9'].every(k => notes.includes(k)))
+}
+
+console.log('\n[队列] cohort_age18.json')
+const cohortAge18 = load('cohort_age18.json')
+const cohortMarriageAge = load('cohort_marriage_age.json')
+const cohortMeta = load('cohort_meta.json')
+if (cohortAge18) {
+  check('行数 = 46', cohortAge18.length === 46, `实际 ${cohortAge18.length}`)
+  const years = cohortAge18.map(r => r.year)
+  check('年份 2000–2045 连续', years.length === 46 && years.every((y, i) => y === 2000 + i), `${years[0]}–${years[years.length - 1]}`)
+  const a18 = y => cohortAge18.find(r => r.year === y)
+  check('2025 = 1669.08 万', near(a18(2025)?.age18_pop_wan, 1669.08, 0.01), String(a18(2025)?.age18_pop_wan))
+  check('2030 = 1910.82 万', near(a18(2030)?.age18_pop_wan, 1910.82, 0.01), String(a18(2030)?.age18_pop_wan))
+  check('2039 = 1059.59 万', near(a18(2039)?.age18_pop_wan, 1059.59, 0.01), String(a18(2039)?.age18_pop_wan))
+  check('2045 = 649.02 万', near(a18(2045)?.age18_pop_wan, 649.02, 0.01), String(a18(2045)?.age18_pop_wan))
+  const win = cohortAge18.filter(r => r.year >= 2026 && r.year <= 2045)
+  const winPeak = win.reduce((m, r) => (r.age18_pop_wan > m.age18_pop_wan ? r : m), win[0])
+  check('2026–2045 推演段高点在 2030 年', winPeak.year === 2030, `${winPeak.year} 年 ${winPeak.age18_pop_wan}`)
+  const from2010 = cohortAge18.filter(r => r.year >= 2010)
+  const allPeak = from2010.reduce((m, r) => (r.age18_pop_wan > m.age18_pop_wan ? r : m), from2010[0])
+  check('2010–2045 区间高点在 2010 年（1922.22 万），2030 年为次高', allPeak.year === 2010 && near(a18(2010)?.age18_pop_wan, 1922.22, 0.01), `${allPeak.year} 年 ${allPeak.age18_pop_wan}`)
+  check('18 岁人口全部为正', cohortAge18.every(r => Number.isFinite(r.age18_pop_wan) && r.age18_pop_wan > 0))
+  // 与 full_population_projection.csv 原始值逐行核对（人 ÷ 10000，保留两位）
+  try {
+    const csv = readFileSync(join(rootDir, 'data', 'full_population_projection.csv'), 'utf-8').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim().split('\n')
+    const header = csv[0].split(',').slice(1).map(Number)
+    const row18 = csv.slice(1).map(l => l.split(',')).find(c => Number(c[0]) === 18)
+    const raw = y => Math.round((Number(row18[1 + header.indexOf(y)]) / 10000) * 100) / 100
+    const bad = cohortAge18.filter(r => Math.abs(r.age18_pop_wan - raw(r.year)) > 0.011)
+    check('46 年逐年等于 full_population_projection.csv 18 岁行 ÷ 10000', bad.length === 0, `不一致 ${bad.length} 条`)
+  } catch (e) {
+    check('cohort_age18 可回查原始投影', false, e.message)
+  }
+}
+
+console.log('\n[队列] cohort_marriage_age.json')
+if (cohortMarriageAge) {
+  check('行数 = 5', cohortMarriageAge.length === 5, `实际 ${cohortMarriageAge.length}`)
+  const groups = cohortMarriageAge.map(r => r.age_group)
+  check('年龄组 = 20-24 / 25-29 / 30-34 / 35-39 / 40+', JSON.stringify(groups) === JSON.stringify(['20-24', '25-29', '30-34', '35-39', '40+']))
+  const ma = g => cohortMarriageAge.find(r => r.age_group === g)
+  check('人数 = 173.4 / 499.0 / 290.0 / 156.0 / 234.6', near(ma('20-24')?.persons_wan, 173.4, 0.001) && near(ma('25-29')?.persons_wan, 499.0, 0.001) && near(ma('30-34')?.persons_wan, 290.0, 0.001) && near(ma('35-39')?.persons_wan, 156.0, 0.001) && near(ma('40+')?.persons_wan, 234.6, 0.001))
+  const sumPersons = cohortMarriageAge.reduce((s, r) => s + r.persons_wan, 0)
+  check('合计 = 1353.0 万人', near(sumPersons, 1353.0, 0.001), sumPersons.toFixed(1))
+  check('1353.0 万人 = 2 × 676.5 万对（与 marriage_annual 2025 一致）', near(sumPersons / 2, 676.5, 0.001) && near(annual.find(r => r.year === 2025)?.marriages_wan, 676.5, 0.01))
+  const sumShare = cohortMarriageAge.reduce((s, r) => s + r.share_pct, 0)
+  check('占比合计 = 100.00%（±0.01）', near(sumShare, 100, 0.011), sumShare.toFixed(2))
+  check('逐组占比 = 人数 ÷ 1353.0（误差 ≤ 0.01）', cohortMarriageAge.every(r => Math.abs(r.share_pct - (r.persons_wan / 1353.0) * 100) <= 0.01))
+  const plus25 = ['25-29', '30-34', '35-39', '40+'].reduce((s, g) => s + ma(g).persons_wan, 0)
+  const plus30 = ['30-34', '35-39', '40+'].reduce((s, g) => s + ma(g).persons_wan, 0)
+  check('25 岁及以上 = 1179.6 万，占 87.18%（页面 87.2%）', near(plus25, 1179.6, 0.001) && near((plus25 / 1353) * 100, 87.18, 0.02), `${((plus25 / 1353) * 100).toFixed(2)}%`)
+  check('30 岁及以上 = 680.6 万，占 50.30%（页面 50.3%）', near(plus30, 680.6, 0.001) && near((plus30 / 1353) * 100, 50.3, 0.02), `${((plus30 / 1353) * 100).toFixed(2)}%`)
+  check('25–29 岁为最大单一年龄组（36.88%）', ma('25-29').persons_wan === Math.max(...cohortMarriageAge.map(r => r.persons_wan)) && near(ma('25-29').share_pct, 36.88, 0.01))
+}
+
+console.log('\n[队列] cohort_meta.json')
+if (cohortMeta) {
+  check('含来源与 3 项 cutoff', Boolean(cohortMeta.source) && Boolean(cohortMeta.cutoff?.cohort_age18) && Boolean(cohortMeta.cutoff?.cohort_marriage_age) && Boolean(cohortMeta.cutoff?.graduates))
+  const notes = JSON.stringify(cohortMeta.notes || [])
+  check('notes 写明脚本生成、不手工录入', notes.includes('不手工录入') && notes.includes('build_cohort_data.mjs'))
+  check('notes 写明 1 对 = 2 人、1353.0 = 2 × 676.5', notes.includes('1 对 = 2 人') && notes.includes('1353.0') && notes.includes('676.5'))
+  check('notes 写明 87.18% / 50.30% 与「相关，非因果」', ['87.18%', '50.30%', '非因果'].every(k => notes.includes(k)))
+  check('notes 写明不引用未经核实的平均初婚年龄数字', notes.includes('平均初婚年龄'))
+}
+
 console.log('')
 if (failures.length) {
   console.error(`校验失败：${failures.length} 项未通过（通过 ${passed} 项）`)

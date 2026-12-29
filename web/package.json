@@ -7,7 +7,7 @@
     "dev": "vite --configLoader native",
     "build": "vite build --configLoader native",
     "preview": "vite preview --configLoader native",
-    "data": "node ../scripts/build_employment_data.mjs && node ../scripts/build_population_projection.mjs && node ../scripts/build_graduate_forecast.mjs && node ../scripts/csv2json.mjs && node ../scripts/build_marriage_rates.mjs",
+    "data": "node ../scripts/build_employment_data.mjs && node ../scripts/build_population_projection.mjs && node ../scripts/build_graduate_forecast.mjs && node ../scripts/build_destinations_data.mjs && node ../scripts/build_cohort_data.mjs && node ../scripts/csv2json.mjs && node ../scripts/build_marriage_rates.mjs",
     "validate": "node ../scripts/validate_data.mjs",
     "data:marriage": "python ../scripts/marriage_xlsx2csv.py && node ../scripts/csv2json.mjs"
   },
